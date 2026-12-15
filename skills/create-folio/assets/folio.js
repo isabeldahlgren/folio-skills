@@ -148,7 +148,31 @@ function layoutPaper(){
   el.style.width=612*pageScale+'px';el.style.height=heights[i+1]*pageScale+'px'
   el.style.left=left+'px';el.style.top=y+'px';pageTop[i+1]=y;y+=heights[i+1]*pageScale+gap
  })
- placeHighlights();aim(true)
+ placeHighlights();planScenes();aim(true)
+}
+// Every scene has a home: the position of the paper at which the first line of its passage
+// is level with its title, so that the thread between them runs straight. Scenes are kept in
+// the order of the paper, with the positions at which the passage starts and stops being level.
+let plan=[]
+function planScenes(){
+ const beside=innerWidth>900&&!document.body.classList.contains('xray'),lines=beside?titleLines():[]
+ plan=chapters.map((c,i)=>{
+  if(!i)return null
+  const r=rectOn(+c[1],...span(c[2])),line=beside?lines[i]:lensH*.44,lead=beside?Math.min(r.h/2,9*pageScale):r.h/2
+  return {i,y:r.y,home:r.y+lead-line,end:r.y+r.h-lead-line}
+ }).filter(Boolean).sort((a,b)=>a.y-b.y)
+ // A title much lower than the one before must not let its scene overtake.
+ plan.forEach((p,k)=>{if(k)p.home=Math.max(p.home,plan[k-1].home+40);p.end=Math.max(p.end,p.home)})
+}
+// Height of each title in its scene, measured at the width the stage has beside the paper.
+function titleLines(){
+ const full=innerWidth-$('#lens').offsetWidth,stage=$('#stage'),top=stage.scrollTop
+ const was=scenes.map(s=>[s.hidden,s.style.cssText])
+ scenes.forEach((s,i)=>{if(i){s.hidden=false;s.style.cssText='position:absolute;top:0;left:0;margin:0;visibility:hidden;width:'+Math.min(full,parseFloat(getComputedStyle(s).maxWidth)||full)+'px'}})
+ const lines=scenes.map((s,i)=>{if(!i)return 0;const h=s.querySelector('h2');return h.offsetTop+parseFloat(getComputedStyle(h).lineHeight)/2})
+ scenes.forEach((s,i)=>{s.hidden=was[i][0];s.style.cssText=was[i][1]})
+ stage.scrollTop=top
+ return lines
 }
 function rectOn(page,a,b){return {page,a,b,y:pageTop[page]+a*pageScale,h:(b-a)*pageScale}}
 function placeHighlights(){
@@ -222,11 +246,12 @@ function aim(instant=false){
  // The cover has no passage of its own; the paper opens at the top of page 1.
  if(!idx){$$('.mark.current').forEach(m=>m.classList.remove('current'));return flyTo(-36,instant)}
  const r=markPassage(instant);if(!r)return
- flyTo(r.y+r.h/2-lensH*.44,instant)
- band.a.tau=band.b.tau=cam.tau // Highlight and paper travel as one.
+ flyTo(plan.find(p=>p.i===idx).home,instant)
+ band.a.tau=band.b.tau=tie.x.tau=tie.y.tau=cam.tau // Highlight, paper and thread travel as one.
+ if(!band.glow)tie.landing=true // A distant passage is tied to its title once it has arrived.
 }
 // Highlight the current passage without moving the paper.
-function markPassage(instant=false){
+function markPassage(instant=false,fresh=false){
  const c=chapters[idx];if(!idx||!c||!pageTop.length)return null
  const r=rectOn(+c[1],...span(c[2])),pad=2.5*pageScale
  // Use the whole pane for a full-width passage and just the marked column otherwise.
@@ -237,7 +262,7 @@ function markPassage(instant=false){
   wash.style.width=(right-left+8)*pageScale+'px'
  }else{wash.style.left='0';wash.style.width='100%'}
  // A near passage is reached by sliding; a distant one by fading in there.
- const far=Math.abs(r.y-band.a.x)>lensH*1.5
+ const far=fresh||Math.abs(r.y-band.a.x)>lensH*1.5
  band.a.to=r.y-pad;band.b.to=r.y+r.h+pad;band.a.tau=band.b.tau=.15
  if(instant||far||reduce){snap(band.a);snap(band.b);band.glow=instant||reduce?1:0}
  $$('.mark').forEach(m=>m.classList.toggle('current',+m.dataset.to===idx))
@@ -254,7 +279,7 @@ function placeBand(){
 
 // ───────────────────────────── Scrolling
 // Scrolling moves through the paper, wherever the pointer is. Whichever passage
-// sits on the reading line (44% down the lens) becomes the scene on the right.
+// comes level with the title of its scene becomes the scene on the right.
 let secondOn=false,free=false,switched=0,overTop=0
 // One uninterrupted run of wheel events, momentum included, has one owner: the
 // paper, a scene too long for the stage, or nobody once it has done its work.
@@ -302,11 +327,11 @@ function followPaper(now){
  const j=sceneAt();if(j!==idx)go(j,{follow:false})
 }
 function sceneAt(){
- const line=cam.x+lensH*.44
- const away=i=>{const r=rectOn(+chapters[i][1],...span(chapters[i][2]));return Math.max(r.y-line,line-r.y-r.h,0)}
- let best=idx,bd=away(idx)-18 // The present scene holds on a little, so the boundary never flickers.
- for(let i=1;i<chapters.length;i++){const d=away(i);if(d<bd){bd=d;best=i}}
- return best
+ const now=plan.findIndex(p=>p.i===idx);let k=now
+ while(plan[k+1]&&cam.x>=plan[k+1].home)k++
+ // On the way back up, the scene before returns once its last line is level; the margin stops flicker.
+ if(k===now)while(k>0&&cam.x<Math.min(plan[k].home-24,plan[k-1].end))k--
+ return plan[k]?.i??idx
 }
 function updateFolio(){
  const mid=cam.x+lensH/2
@@ -337,7 +362,7 @@ function toggleOriginal(force){
 // leaves the rule at the height of the title whenever the passage reaches that far,
 // so it is usually straight; otherwise it turns two round corners in the gutter.
 // Once the passage has left the lens, the line stays and points up or down to it.
-const tie={x:spring(.15),y:spring(.15),drawn:0,away:0,hold:0}
+const tie={x:spring(.15),y:spring(.15),landing:false,drawn:0,away:0,hold:0}
 const holdThread=ms=>{tie.hold=performance.now()+(reduce?0:ms);tie.drawn=0}
 function titleAt(){
  const h=scenes[idx].querySelector('h2'),s=scenes[idx]
@@ -346,7 +371,8 @@ function titleAt(){
 }
 function drawThread(now,dt){
  const svg=$('#thread'),body=document.body.classList
- if(!idx||body.contains('xray')||innerWidth<=900||!pageTop.length||now<tie.hold){svg.style.opacity=0;tie.drawn=0;return}
+ if(free||Math.abs(cam.x-cam.to)<24)tie.landing=false
+ if(!idx||body.contains('xray')||innerWidth<=900||!pageTop.length||now<tie.hold||tie.landing){svg.style.opacity=0;tie.drawn=0;return}
  const lens=$('#lens').getBoundingClientRect(),stage=$('#stage'),box=stage.getBoundingClientRect()
  const [tx,ty]=titleAt();tie.x.to=tx;tie.y.to=ty
  if(tie.drawn<.02){snap(tie.x);snap(tie.y)}else{advance(tie.x,dt);advance(tie.y,dt)}
@@ -556,7 +582,7 @@ function go(j,{push=true,follow=true,fromPaper=false}={}){
  if(turning||fromPaper)holdThread(fromPaper?440:640)
  figures[j].resize()
  if(j&&!scenes[j].classList.contains('textonly'))figures[j].activate(forward)
- if(j){if(follow)aim(wasCover);else markPassage()}
+ if(j){if(follow)aim(wasCover);else{markPassage(false,true);holdThread(140)}}
  refreshSpine()
 }
 const next=()=>{if(idx===0&&coverGoal<1&&!document.body.classList.contains('xray')){setCover(coverGoal<.3?.45:1);return}go(idx+1)}
@@ -826,7 +852,7 @@ function tipBib(el){const id=+el.dataset.bib,b=bibliography[id];$('#tip').innerH
 function boot(){
  history.scrollRestoration='manual'
  // The original fills the window; this is the way back.
- const leave=document.createElement('button');leave.id='leave';leave.type='button';leave.hidden=true;leave.textContent='← Back';leave.onclick=()=>toggleOriginal(false);document.body.append(leave)
+ const leave=document.createElement('button');leave.id='leave';leave.type='button';leave.hidden=true;leave.textContent='Close';leave.onclick=()=>toggleOriginal(false);document.body.append(leave)
  buildPaper();buildCover()
  for(let i=1;i<chapters.length;i++)buildScene(i)
  buildSpine()

@@ -422,7 +422,7 @@ ol.steps .sc{color:var(--ink)}
 
 /* ─── the original: only the paper, and a way back */
 body.xray :is(#top,#spine){visibility:hidden}
-#leave{position:fixed;top:14px;left:14px;z-index:45;padding:9px 12px;border-radius:6px;font:14px/1 var(--sans);color:var(--ink);background:#ece7ddd9;transition:color .2s}
+#leave{position:fixed;top:14px;right:14px;z-index:45;padding:9px 12px;border-radius:6px;font:14px/1 var(--sans);color:var(--ink);background:#ece7ddd9;transition:color .2s}
 #leave:hover{color:var(--rubric)}
 #leave[hidden]{display:none}
 

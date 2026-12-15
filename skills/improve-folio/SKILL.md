@@ -17,7 +17,7 @@ Older folios split the content differently, for example `folio-reading.js` and `
 
 ### Update an older reader first
 
-The current reader has a graph view in Results, no Outline in the menu, an Original view that shows only the paper and a Back button, preludes with a `story`, and questions that open in place. A folio whose `folio.js` does not contain `withAside` predates this. If it has an `edition.js`, copy `folio.js` and `folio.css` from the `assets` folder of the create-folio skill, installed next to this one, and delete the `b-outline` button from `folio.html`. Keep everything else in `folio.html`, including a back arrow. First compare the folio's two files with the bundled ones. If it has changes of its own, carry over by hand whichever of these features it lacks instead of overwriting them. Do the same for folios that split the content differently; they may have the features under other names, such as `folio-cover.js` for the prelude and `withAsides` for the questions. If create-folio is not installed, skip this and say so.
+The current reader has a graph view in Results, no Outline in the menu, an Original view that shows only the paper and a Close button, preludes with a `story`, and questions that open in place. A folio whose `folio.js` does not contain `withAside` predates this. If it has an `edition.js`, copy `folio.js` and `folio.css` from the `assets` folder of the create-folio skill, installed next to this one, and delete the `b-outline` button from `folio.html`. Keep everything else in `folio.html`, including a back arrow. First compare the folio's two files with the bundled ones. If it has changes of its own, carry over by hand whichever of these features it lacks instead of overwriting them. Do the same for folios that split the content differently; they may have the features under other names, such as `folio-cover.js` for the prelude and `withAsides` for the questions. If create-folio is not installed, skip this and say so.
 
 Do this before copying the baseline, so that the check script compares against the updated reader.
 
@@ -89,9 +89,9 @@ Build figures as inline SVG inside `.figure`, with the existing canvas hidden. A
 
 ## 4. Check
 
-If the baseline supports it, check that clicking the orange highlight in **Original** still returns to the matching scene. Original should show only the paper and a small Back button. The paper should ease back into its pane over 420 ms, or return instantly with reduced motion. Dragging should still scroll the paper.
+If the baseline supports it, check that clicking the orange highlight in **Original** still returns to the matching scene. Original should show only the paper and a small Close button. The paper should ease back into its pane over 420 ms, or return instantly with reduced motion. Dragging should still scroll the paper.
 
-`scripts/check.mjs` opens every scene in Chromium, saves screenshots and contact sheets, and reports script errors, TeX errors, clipped formulas and scenes that scroll. It also steps through the prelude, opens every question, and tries Back and Escape in the Original view. With a baseline it also reports any change to the site files, scene order, anchors, results or references.
+`scripts/check.mjs` opens every scene in Chromium, saves screenshots and contact sheets, and reports script errors, TeX errors, clipped formulas and scenes that scroll. It also steps through the prelude, opens every question, and tries Close and Escape in the Original view. With a baseline it also reports any change to the site files, scene order, anchors, results or references.
 
 ```sh
 S="$HOME/.claude/skills/improve-folio"  # Adjust for other installations

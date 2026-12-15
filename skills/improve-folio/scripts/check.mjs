@@ -100,13 +100,13 @@ const planned=await page.evaluate(()=>typeof edition==='undefined'?0:edition.sce
 if(!opt.scenes&&asked<planned)problem(`${planned-asked} questions never appear; check their \`after\``)
 if(!opt.scenes&&asked>Math.max(3,Math.ceil((total-1)*.4)))problem(`${asked} questions in ${total-1} scenes is too many; keep the best third`)
 await open(Math.min(2,total));await page.waitForTimeout(700)
-if(await page.evaluate(()=>!!document.querySelector('#leave')))for(const way of ['Back','Escape']){
+if(await page.evaluate(()=>!!document.querySelector('#leave')))for(const way of ['Close','Escape']){
  await page.click('#b-original');await page.waitForTimeout(800)
  if(await page.evaluate(()=>['#top','#spine'].some(q=>getComputedStyle(document.querySelector(q)).visibility!=='hidden')))problem('Original still shows the bars')
- if(way==='Back')await page.click('#leave');else await page.keyboard.press('Escape')
+ if(way==='Close')await page.click('#leave');else await page.keyboard.press('Escape')
  await page.waitForTimeout(800)
  if(await page.evaluate(()=>document.body.classList.contains('xray')))problem(way+' does not leave the original')
-}else console.log('Older reader: the Original view has no Back button. See “Update an older reader first”.')
+}else console.log('Older reader: the Original view has no Close button. See “Update an older reader first”.')
 
 // ── Contact sheets, six screenshots each
 const sheetPage=await browser.newPage({viewport:{width:width>800?2000:1980,height:600}}),cols=width>800?2:6

@@ -55,7 +55,7 @@ The result is a new folder. Open `folio.html` inside it in a browser. It works o
 
 The opening page tells the paper in three short stages, close to its abstract, beside a figure that changes as you scroll. If you only want the gist, stop there. Some scenes offer a question or a toy example that opens in place.
 
-Choose **Original** to read the paper full screen, and **Back** or Escape to return. You can also click an orange highlight to return to the matching scene. The paper slides back into place, keeping that passage in view.
+Choose **Original** to read the paper full screen, and **Close** or Escape to return. You can also click an orange highlight to return to the matching scene. The paper slides back into place, keeping that passage in view.
 
 In **Results**, switch from **List** to **Graph** to see which results each proof cites. Papers whose results do not build on one another have only the list.
 
