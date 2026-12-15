@@ -57,7 +57,7 @@ The opening page tells the paper in three short stages, close to its abstract, b
 
 Choose **Original** to read the paper full screen, and **Close** or Escape to return. You can also click an orange highlight to return to the matching scene. The paper slides back into place, keeping that passage in view.
 
-In **Results**, switch from **List** to **Graph** to see which results each proof cites. Papers whose results do not build on one another have only the list.
+Open **Dependencies** to see which results each proof cites. Papers whose results do not build on one another do not have this entry.
 
 Read every scene against the paper before you share it. The assistant can make mistakes in formulas, hypotheses and examples.
 

@@ -17,7 +17,7 @@ Older folios split the content differently, for example `folio-reading.js` and `
 
 ### Update an older reader first
 
-The current reader has a graph view in Results, no Outline in the menu, an Original view that shows only the paper and a Close button, preludes with a `story`, and questions that open in place. A folio whose `folio.js` does not contain `withAside` predates this. If it has an `edition.js`, copy `folio.js` and `folio.css` from the `assets` folder of the create-folio skill, installed next to this one, and delete the `b-outline` button from `folio.html`. Keep everything else in `folio.html`, including a back arrow. First compare the folio's two files with the bundled ones. If it has changes of its own, carry over by hand whichever of these features it lacks instead of overwriting them. Do the same for folios that split the content differently; they may have the features under other names, such as `folio-cover.js` for the prelude and `withAsides` for the questions. If create-folio is not installed, skip this and say so.
+The current reader has a Dependencies panel that shows only the graph of results (formerly Results, with a list), no Outline in the menu, an Original view that shows only the paper and a Close button, a brief fade back to the reading when Original or a panel is closed, preludes with a `story`, and questions that open in place. A folio whose `folio.js` does not contain `withAside` or `dependenciesOverlay` predates this. If it has an `edition.js`, copy `folio.js` and `folio.css` from the `assets` folder of the create-folio skill, installed next to this one, delete the `b-outline` button from `folio.html`, and replace its `b-results` button with `<button id="b-deps">Dependencies</button>`. Keep everything else in `folio.html`, including a back arrow. First compare the folio's two files with the bundled ones. If it has changes of its own, carry over by hand whichever of these features it lacks instead of overwriting them. Do the same for folios that split the content differently; they may have the features under other names, such as `folio-cover.js` for the prelude and `withAsides` for the questions. If create-folio is not installed, skip this and say so.
 
 Do this before copying the baseline, so that the check script compares against the updated reader.
 
@@ -55,7 +55,7 @@ Text mechanics, which are easy to get wrong:
 
 ### Link the results
 
-The graph in Results draws an arrow from each result to every result whose proof cites it. In `edition.js`, `uses` lists the ids a result's proof cites, `terms` the definitions its statement is phrased in, and `name` is a label of at most 28 characters. Add them if they are missing, and check them against the paper if they are there. Read each proof on the rendered page, since text extraction drops citations near displays. List direct citations only, and add no arrow that the paper does not support. Uses may not be circular. If a proof goes through a lemma missing from the results, add that lemma with its page and position; the check script will report the new id as a change, which is expected. Leave `uses` out when the paper never derives one result from another.
+The graph in Dependencies draws an arrow from each result to every result whose proof cites it. In `edition.js`, `uses` lists the ids a result's proof cites, `terms` the definitions its statement is phrased in, and `name` is a label of at most 28 characters. Add them if they are missing, and check them against the paper if they are there. Read each proof on the rendered page, since text extraction drops citations near displays. List direct citations only, and add no arrow that the paper does not support. Uses may not be circular. If a proof goes through a lemma missing from the results, add that lemma with its page and position; the check script will report the new id as a change, which is expected. Leave `uses` out when the paper never derives one result from another.
 
 ### Write the prelude and the questions
 
@@ -101,7 +101,7 @@ node "$S/scripts/check.mjs" /abs/path/to/folio-dir "$SCRATCH/shots" --baseline "
 
 Run it from the directory where `playwright-core` is installed. It uses a cached Playwright Chromium or Google Chrome. Add `--size 390x844` for a phone, `--size 1280x720` for a small laptop, `--reduced` for reduced motion, `--scenes 2,5` for some scenes, and `--frames 500,2000,5000` to capture animations part way through. Screenshots are taken 1.2 seconds after a scene opens, so an animated figure may look unfinished; use `--frames` to see where it rests. A full run takes a minute or two, so allow a longer command timeout.
 
-Open Results by hand, switch to the graph, select a few results and compare the arrows with the proofs. The script does not cover this panel.
+Open Dependencies by hand, select a few results and compare the arrows with the proofs. The script does not cover this panel.
 
 Then look at every contact sheet. The script cannot see a label sitting on a line, an arrow running into the text, or a figure that says nothing. Reread the text once as a newcomer, and ask of each figure whether the scene would be worse without it. Remove it if not.
 

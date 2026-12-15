@@ -349,7 +349,11 @@ function showSecond(id){
  $('#return').hidden=false;$('#return').textContent='↩ Back to p. '+chapters[idx][1]
 }
 function hideSecond(){$('.hl2').hidden=true;secondOn=false;document.body.classList.remove('citing')}
-function toggleOriginal(force){
+function toggleOriginal(force,fade=true){
+ // Closing the original fades back to the reading, where the browser can do it.
+ if(fade&&!reduce&&!force&&document.body.classList.contains('xray')&&document.startViewTransition){
+  document.startViewTransition(()=>{toggleOriginal(false,false);layoutPaper()});return
+ }
  const on=document.body.classList.toggle('xray',force)
  $('#expand').innerHTML=on?'Back to the reading':'Read the original'
  if(on&&!idx)hideSecond()
@@ -569,7 +573,7 @@ function go(j,{push=true,follow=true,fromPaper=false}={}){
  j=Math.max(0,Math.min(chapters.length-1,j))
  const from=idx,forward=j>from
  closeOverlay();hidePeek();clearTip();hideSecond()
- if(follow&&document.body.classList.contains('xray'))toggleOriginal(false)
+ if(follow&&document.body.classList.contains('xray'))toggleOriginal(false,false)
  if(j===idx&&scenes[j].hidden===false){if(follow&&j)aim();return}
  idx=j;seen.add(j);switched=performance.now()
  // Browsers ration history updates; write the address once the reader has settled.
@@ -613,8 +617,16 @@ function showPeek(el){
  place(el,box,true)
 }
 function hidePeek(){peekFor=null;$('#peek').hidden=true}
-function overlay(html){$('#sheet').innerHTML='<button class="x mono" type="button" onclick="closeOverlay()">Close</button>'+html;$('#overlay').hidden=false;$('#overlay').scrollTop=0;clearTip();hidePeek()}
-function closeOverlay(){$('#overlay').hidden=true}
+// Panels fade in when they open (folio.css) and fade back to the reading when they close.
+let panelFade=null
+function overlay(html){panelFade?.cancel();panelFade=null;$('#sheet').innerHTML='<button class="x mono" type="button" onclick="closeOverlay()">Close</button>'+html;$('#overlay').hidden=false;$('#overlay').scrollTop=0;clearTip();hidePeek();$('#overlay').style.pointerEvents=''}
+function closeOverlay(){
+ const box=$('#overlay');if(box.hidden||panelFade)return
+ if(reduce){box.hidden=true;return}
+ box.style.pointerEvents='none'
+ panelFade=box.animate({opacity:0},{duration:280,easing:'ease-out',fill:'forwards'})
+ panelFade.onfinish=()=>{box.hidden=true;box.style.pointerEvents='';panelFade.cancel();panelFade=null}
+}
 function outline(){
  let html='<h1>Contents</h1><div class="toc">'
  groups.forEach(([start,name],g)=>{
@@ -629,9 +641,7 @@ function glossary(){
  overlay('<h1>Definitions</h1><dl class="terms">'+Object.keys(definitions).sort((a,b)=>a.localeCompare(b,'en',{sensitivity:'base'})).map(k=>'<div><dt>'+k.split('|')[0]+'</dt><dd>'+citeResults(prose(definitions[k]))+'</dd></div>').join('')+'</dl>')
 }
 
-const resultsList=()=>'<p class="bintro">In the order of the paper, each followed by an explanation in plain language. Hover over a label for the printed statement; click it to find the statement on the paper.</p><ol class="reslist">'+[...results.values()].map(r=>'<li><div class="rhead">'+resultReference(r.id)+'<span class="mono">p.&nbsp;'+r.page+'</span></div>'+resultText(r.plain)+'</li>').join('')+'</ol>'
-
-// ───────────────────────────── Results as a graph
+// ───────────────────────────── Dependencies between the results, as a graph
 // Arrows come from the edition: `uses` lists the results a proof or argument cites,
 // `terms` the definitions a statement is phrased in. Layout is computed here: results
 // go in rows below everything they use, and long arrows get their own lane through
@@ -811,34 +821,9 @@ function wireGraph(root){
  draw();new ResizeObserver(draw).observe(field.parentElement)
 }
 
-// The results as a list or, when the edition records dependencies, as a graph.
-let resultsMode='list'
-function resultsOverlay(){
- if(!results.size)return overlay('<h1>Results</h1><p>This reading lists no separate results.</p>')
- if(!hasGraph)return overlay('<h1>Results</h1>'+resultsList())
- overlay('<div class="reshead"><h1>Results</h1><div class="views" role="group" aria-label="View"><button type="button" data-view="list">List</button><button type="button" data-view="graph">Graph</button></div></div><div class="resbody"></div>')
- const body=$('#sheet .resbody'),tabs=$$('#sheet [data-view]')
- const fill=mode=>{
-  body.onclick=null
-  body.innerHTML=mode==='graph'?graphView():resultsList()
-  if(mode==='graph')wireGraph(body)
- }
- const mark=()=>tabs.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===resultsMode)))
- // One view fades out before the other fades in; a quick second click just changes what comes next.
- let shown=resultsMode,leaving=null
- const show=mode=>{
-  resultsMode=mode;mark();hidePeek()
-  if(leaving||mode===shown)return
-  if(reduce)return fill(shown=mode)
-  leaving=body.animate({opacity:0},{duration:160,easing:'ease-in',fill:'forwards'})
-  leaving.onfinish=()=>{
-   if(resultsMode!==shown){fill(shown=resultsMode);$('#overlay').scrollTop=0}
-   leaving.cancel();leaving=null
-   body.animate({opacity:[0,1]},{duration:340,easing:'ease-out'})
-  }
- }
- tabs.forEach(b=>b.onclick=()=>show(b.dataset.view))
- mark();fill(shown)
+function dependenciesOverlay(){
+ overlay('<h1>Dependencies</h1>'+graphView())
+ wireGraph($('#sheet .graph'))
 }
 
 function bibliographyOverlay(id){
@@ -904,18 +889,18 @@ function boot(){
  let touchY=null
  $('#stage').addEventListener('touchstart',e=>{if(!idx)touchY=e.touches[0].clientY},{passive:true})
  $('#stage').addEventListener('touchmove',e=>{if(idx||touchY==null)return;const y=e.touches[0].clientY;setCover(coverGoal+(touchY-y)/500);touchY=y},{passive:true})
- $('#b-terms').onclick=glossary;$('#b-results').onclick=resultsOverlay;$('#b-refs').onclick=()=>bibliographyOverlay();$('#b-original').onclick=()=>toggleOriginal()
+ $('#b-terms').onclick=glossary;$('#b-deps').hidden=!hasGraph;$('#b-deps').onclick=dependenciesOverlay;$('#b-refs').onclick=()=>bibliographyOverlay();$('#b-original').onclick=()=>toggleOriginal()
  addEventListener('keydown',e=>{
   if(e.metaKey||e.ctrlKey||e.altKey||e.target.matches('input,textarea'))return
   const k=e.key
-  if(!$('#overlay').hidden)return
+  if(!$('#overlay').hidden&&!panelFade)return
   if(k==='Escape'){if(document.body.classList.contains('xray'))toggleOriginal(false);else{hidePeek();clearTip();hideSecond();aim()}return}
   if(['ArrowRight','ArrowDown','PageDown',' '].includes(k)){if(k===' '&&e.target.matches('button'))return;e.preventDefault();next()}
   else if(['ArrowLeft','ArrowUp','PageUp'].includes(k)){e.preventDefault();prev()}
   else if(k==='o'||k==='O')toggleOriginal()
   else if(k==='g'||k==='m')outline()
   else if(k==='d')glossary()
-  else if(k==='t')resultsOverlay()
+  else if(k==='t'&&hasGraph)dependenciesOverlay()
   else if(k==='b')bibliographyOverlay()
   else if(k==='r'&&idx)figures[idx].activate(true)
   else if(k==='Home')go(0)
@@ -931,7 +916,7 @@ function boot(){
  let last=performance.now()
  const loop=now=>{
   const dt=Math.min(.05,Math.max(.001,(now-last)/1000));last=now
-  if($('#overlay').hidden&&!scenes[idx].classList.contains('textonly'))figures[idx].paint(now)
+  if(($('#overlay').hidden||panelFade)&&!scenes[idx].classList.contains('textonly'))figures[idx].paint(now)
   moveDesk(now,dt)
   requestAnimationFrame(loop)
  }

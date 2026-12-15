@@ -264,11 +264,6 @@ table.cmp th{font-weight:normal;font-style:italic;color:var(--muted);border-top:
 #tip .tbib i{font-style:italic}
 #tip .trole{margin-top:.5em;padding-top:.45em;border-top:.5px solid var(--hair);font-size:13.5px;color:#4d483f}
 #tip .tfoot{margin-top:.55em;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.08em}
-.reslist{list-style:none;padding:0;margin:0;columns:2 420px;column-gap:3em}
-.reslist li{break-inside:avoid;padding:.75em 0 .7em;border-top:1px solid var(--hair)}
-.reslist .rhead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:.25em}
-.reslist .rhead span{color:var(--muted)}
-.reslist p{margin:0}
 .bintro{color:var(--muted);margin:-.4em 0 1.4em;font-style:italic}
 .biblist{list-style:none;padding:0;margin:0;columns:2 420px;column-gap:3em}
 .biblist li{break-inside:avoid;padding:.75em 0 .7em;border-top:1px solid var(--hair);scroll-margin:30vh}
@@ -369,15 +364,8 @@ ol.steps .sc{color:var(--ink)}
 
 @media (max-width:480px){#top:has(.home){gap:.8em;padding:0 10px}#top .home{margin-right:-.4em}#top .home~nav{font-size:12px;gap:.62em}}
 
-/* ─── the results as a graph */
-.reshead{margin-bottom:1.5em}
-#sheet .reshead h1{margin:0}
-.views{display:flex;gap:1.3em;margin-top:.9em;font:13px/1 var(--sans);color:var(--muted)}
-.views button{padding:.4em 0;text-decoration:underline transparent 1px;text-underline-offset:.4em;transition:color .3s,text-decoration-color .3s}
-.views button:hover{color:var(--rubric)}
-.views button[aria-pressed=true]{color:var(--ink);text-decoration-color:var(--rubric)}
-/* both views share one width, so the heading and the toggle stay put */
-#sheet:has(.reshead){max-width:1560px}
+/* ─── dependencies between the results, as a graph */
+#sheet:has(.graph){max-width:1560px}
 .graph{display:grid;grid-template-columns:minmax(0,1fr) clamp(250px,22vw,320px);gap:2.4em;align-items:start}
 .gscroll{overflow-x:auto;padding:2px 2px 10px}
 .gfield{position:relative}
@@ -425,6 +413,8 @@ body.xray :is(#top,#spine){visibility:hidden}
 #leave{position:fixed;top:14px;right:14px;z-index:45;padding:9px 12px;border-radius:6px;font:14px/1 var(--sans);color:var(--ink);background:#ece7ddd9;transition:color .2s}
 #leave:hover{color:var(--rubric)}
 #leave[hidden]{display:none}
+::view-transition{pointer-events:none}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.32s}
 
 /* ─── the prelude as a story beside a figure */
 .prelude{position:relative;height:calc(100svh - 102px);display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);overflow:hidden}
