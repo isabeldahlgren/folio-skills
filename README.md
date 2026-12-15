@@ -1,21 +1,58 @@
-# Folio
+# Folio skills
 
-Read a paper alongside a guided explanation. Each scene points to the passage it explains.
+A folio sets a paper beside a sequence of short scenes that explain it. Each scene points to the passage it comes from. This repository holds two skills for Claude Code and Codex:
 
-## Polish a reading with Claude Code
+- [paper-to-folio](skills/paper-to-folio/SKILL.md) makes a folio from a PDF, a manuscript or an arXiv link.
+- [folio-polish](skills/folio-polish/SKILL.md) improves an existing folio. It checks the explanation against the paper, works through small examples and leaves the layout alone.
 
-[folio-polish](skills/folio-polish/SKILL.md) checks the explanation against the paper, works through examples and keeps figures that help explain the argument. It preserves the reader layout and navigation.
+## Install
 
-Install in a fresh directory with Git and a shell on macOS or Linux.
+Paste this into Claude Code or Codex:
+
+> Install the skills paper-to-folio and folio-polish from https://github.com/isabeldahlgren/folio-skills as personal skills, so that I can use them in any folder. They are in the skills folder of that repository. Copy each one in full, including its scripts and assets. Also check that uv is installed, and install it if it is missing. Tell me what you did and whether I need to restart.
+
+To install by hand on macOS or Linux, clone the repository:
 
 ```sh
-git clone https://github.com/isabeldahlgren/folio.git
-mkdir -p ~/.claude/skills
-cp -R folio/skills/folio-polish ~/.claude/skills/
+git clone https://github.com/isabeldahlgren/folio-skills.git
 ```
 
-Open Claude Code in a trusted Folio folder and try this prompt.
+For Claude Code:
 
-> Use folio-polish on this reading. Check the equations against the PDF and work through a small example before the general result.
+```sh
+mkdir -p ~/.claude/skills
+cp -R folio-skills/skills/paper-to-folio folio-skills/skills/folio-polish ~/.claude/skills/
+```
 
-The checker needs Node.js, playwright-core and Chrome or Chromium. For PDF text extraction, install Poppler for pdftotext. See the [check instructions](skills/folio-polish/SKILL.md#4-check) for setup and screenshots.
+For Codex:
+
+```sh
+mkdir -p ~/.agents/skills
+cp -R folio-skills/skills/paper-to-folio folio-skills/skills/folio-polish ~/.agents/skills/
+```
+
+Then [install uv](https://docs.astral.sh/uv/getting-started/installation/), which paper-to-folio uses to run its build script.
+
+## Make a folio
+
+Open the folder containing your paper in Claude Code or Codex and ask:
+
+> Use the paper-to-folio skill to turn paper.pdf into a folio.
+
+The result is a new folder. Open `folio.html` inside it in a browser. It works offline, as long as the folder stays together.
+
+Read every scene against the paper before you share it. The assistant can make mistakes in formulas, hypotheses and examples.
+
+If you keep several folios beside a shared `index.html`, ask for a back arrow to add a link to that page.
+
+## Improve a folio
+
+Open the folio's folder and ask:
+
+> Use the folio-polish skill on this folio. Check the equations against the PDF, and work through a small example before each general result.
+
+The skill can also open every scene in a browser to look for layout problems. That needs Node.js, playwright-core and Chrome or Chromium. Text extraction uses `pdftotext` from Poppler. See the [check instructions](skills/folio-polish/SKILL.md#4-check).
+
+## Before you publish a folio
+
+A folio contains the full PDF and an image of every page, so publishing one republishes the paper. Check that the paper's licence allows this, or ask the authors.
