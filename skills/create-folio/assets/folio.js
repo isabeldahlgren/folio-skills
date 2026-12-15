@@ -123,10 +123,24 @@ function annotate(root){
 }
 
 // ───────────────────────────── The paper on the desk
-let pageScale=1,pageTop=[],cam=0,camTarget=0,tween=null,focusRect=null
+let pageScale=1,pageTop=[],lensH=0
+// Everything that moves is a critically damped spring: it can be retargeted at
+// any moment without losing its velocity, so no motion ever restarts or jumps.
+const spring=(tau=.2)=>({x:0,v:0,to:0,tau})
+function advance(s,dt){
+ if(s.x===s.to&&!s.v)return false
+ const w=2/s.tau,k=w*dt,e=1/(1+k+.48*k*k+.235*k*k*k),d=s.x-s.to,t=(s.v+w*d)*dt
+ s.v=(s.v-w*t)*e;s.x=s.to+(d+t)*e
+ if(reduce||Math.abs(s.x-s.to)<.05&&Math.abs(s.v)<2)snap(s)
+ return true
+}
+function snap(s,to=s.to){s.x=s.to=to;s.v=0}
+const cam=spring()                               // the paper under the lens
+const band={a:spring(),b:spring(),glow:0}        // the passage being explained, top and bottom
 function layoutPaper(){
  const lens=$('#lens'),W=lens.clientWidth,full=document.body.classList.contains('xray')
  if(W<60)return
+ lensH=lens.clientHeight
  pageScale=full?Math.min((W-80)/612,1.9):W*.9/(X1-X0)
  const left=full?(W-612*pageScale)/2:W*.05-X0*pageScale,gap=full?36:22
  let y=0
@@ -138,7 +152,7 @@ function layoutPaper(){
 }
 function rectOn(page,a,b){return {page,a,b,y:pageTop[page]+a*pageScale,h:(b-a)*pageScale}}
 function placeHighlights(){
- for(const m of $$('.mark,.hl,.hl2')){
+ for(const m of $$('.mark,.hl2')){
   const [X0,X1]=m.bounds||margins
   const a=+m.dataset.a,b=+m.dataset.b
   m.style.top=a*pageScale+'px';m.style.height=Math.max(6,(b-a)*pageScale)+'px'
@@ -162,16 +176,17 @@ function buildPaper(){
   sheets.append(el)
  }
  linkPrintedCitations()
- const hl=document.createElement('div');hl.className='hl';hl.innerHTML='<i></i>'
+ for(const c of ['veil above','veil below','wash']){const el=document.createElement('div');el.className=c;sheets.append(el)}
  const hl2=document.createElement('div');hl2.className='hl2';hl2.hidden=true
- $('#sheets').append(hl,hl2)
+ sheets.append(hl2)
  const lens=$('#lens')
- lens.addEventListener('wheel',e=>{e.preventDefault();scrub(e.deltaY)},{passive:false})
+ lens.addEventListener('wheel',onWheel,{passive:false})
  let drag=null
  lens.addEventListener('pointerdown',e=>{
   const button=e.target.closest('button')
   if(button&&!button.matches('.mark'))return
-  drag={y:e.clientY,last:e.clientY,moved:false}
+  drag={y:e.clientY,last:e.clientY,at:e.timeStamp,v:0,moved:false}
+  if(free)snap(cam,cam.x) // Touching the paper stops it.
   const target=button||lens
   target.setPointerCapture(e.pointerId)
  })
@@ -181,70 +196,118 @@ function buildPaper(){
    drag.moved=true
    lens.setPointerCapture(e.pointerId) // Release over the lens so a drag won't click a passage.
   }
-  if(drag.moved)scrub(drag.last-e.clientY)
-  drag.last=e.clientY
+  const dy=drag.last-e.clientY,dt=Math.max(1,e.timeStamp-drag.at)
+  if(drag.moved){drag.v+=(dy/dt-drag.v)*Math.min(1,dt/40);scrub(dy,0)}
+  drag.last=e.clientY;drag.at=e.timeStamp
  })
- lens.addEventListener('pointerup',()=>drag=null)
+ lens.addEventListener('pointerup',e=>{
+  // Let go while moving and the paper glides on.
+  if(drag?.moved&&free&&e.timeStamp-drag.at<60&&Math.abs(drag.v)>.1)scrub(drag.v*420,.34)
+  drag=null
+ })
  lens.addEventListener('pointercancel',()=>drag=null)
  $('#return').onclick=()=>{hideSecond();aim()}
  $('#expand').onclick=()=>toggleOriginal()
 }
-const clampCam=v=>Math.max(-200,Math.min(v,(pageTop[pages]||0)+heights[pages]*pageScale-200))
-function setCam(){$('#sheets').style.transform='translate3d(0,'+(-cam)+'px,0)';updateFolio()}
-function cancelTween(){if(tween){cancelAnimationFrame(tween);tween=null}}
+const clampCam=v=>Math.max(-48,Math.min(v,(pageTop[pages]||0)+heights[pages]*pageScale-lensH*.6))
+function setCam(){$('#sheets').style.transform='translate3d(0,'+(-cam.x)+'px,0)';updateFolio()}
+const glide=d=>.19+Math.min(.13,Math.abs(d)/30000)
 function flyTo(y,instant=false){
- camTarget=clampCam(y);cancelTween()
- if(instant||reduce){cam=camTarget;setCam();return}
- const from=cam,d=camTarget-from,T=Math.min(1300,520+Math.sqrt(Math.abs(d))*14),t0=performance.now()
- const step=now=>{
-  const k=Math.min(1,(now-t0)/T),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2
-  cam=from+d*e;setCam()
-  if(k<1)tween=requestAnimationFrame(step);else tween=null
- }
- tween=requestAnimationFrame(step)
+ free=false;cam.to=clampCam(y);cam.tau=glide(cam.to-cam.x)
+ if(instant||reduce){snap(cam);setCam()}
 }
 // Point the lens at the current passage.
 function aim(instant=false){
- $('#return').hidden=true;secondOn=false
- if(!markPassage())return
- flyTo(focusRect.y+focusRect.h/2-$('#lens').clientHeight*.44,instant)
+ $('#return').hidden=true
+ const r=markPassage(instant);if(!r)return
+ flyTo(r.y+r.h/2-lensH*.44,instant)
+ band.a.tau=band.b.tau=cam.tau // Highlight and paper travel as one.
 }
 // Highlight the current passage without moving the paper.
-function markPassage(){
- const c=chapters[idx];if(!idx||!c||!pageTop.length)return false
- const [a,b]=span(c[2]),r=rectOn(+c[1],a,b)
- focusRect=r
- const hl=$('.hl');hl.bounds=reading[idx].bounds;hl.dataset.a=a;hl.dataset.b=b
- $(`.sheet[data-page="${c[1]}"]`).append(hl);placeHighlights()
- $$('.sheet').forEach(s=>s.classList.toggle('here',+s.dataset.page===+c[1]))
+function markPassage(instant=false){
+ const c=chapters[idx];if(!idx||!c||!pageTop.length)return null
+ const r=rectOn(+c[1],...span(c[2])),pad=2.5*pageScale
+ // Use the whole pane for a full-width passage and just the marked column otherwise.
+ const wash=$('.wash'),bounds=reading[idx].bounds
+ if(bounds||document.body.classList.contains('xray')){
+  const [left,right]=bounds||margins
+  wash.style.left=($('.sheet').offsetLeft+(left-4)*pageScale)+'px'
+  wash.style.width=(right-left+8)*pageScale+'px'
+ }else{wash.style.left='0';wash.style.width='100%'}
+ // A near passage is reached by sliding; a distant one by fading in there.
+ const far=Math.abs(r.y-band.a.x)>lensH*1.5
+ band.a.to=r.y-pad;band.b.to=r.y+r.h+pad;band.a.tau=band.b.tau=.15
+ if(instant||far||reduce){snap(band.a);snap(band.b);band.glow=instant||reduce?1:0}
  $$('.mark').forEach(m=>m.classList.toggle('current',+m.dataset.to===idx))
- hl.classList.remove('pulse');void hl.offsetWidth;hl.classList.add('pulse')
- return true
+ placeBand()
+ return r
 }
-// Scrolling moves through the paper. Whichever passage sits on the reading
-// line (44% down the lens) becomes the scene on the right.
-let secondOn=false,ignoreUntil=0,pickTimer=null
-function scrub(dy){
+function placeBand(){
+ const a=band.a.x,b=band.b.x,[above,below,wash]=$('#sheets').querySelectorAll('.veil,.wash')
+ above.style.transform='translate3d(0,'+(a-4000)+'px,0)'
+ below.style.transform='translate3d(0,'+b+'px,0)'
+ wash.style.transform='translate3d(0,'+a+'px,0) scaleY('+(b-a)/100+')'
+ above.style.opacity=below.style.opacity=wash.style.opacity=band.glow
+}
+
+// ───────────────────────────── Scrolling
+// Scrolling moves through the paper, wherever the pointer is. Whichever passage
+// sits on the reading line (44% down the lens) becomes the scene on the right.
+let secondOn=false,free=false,switched=0,overTop=0
+// One uninterrupted run of wheel events, momentum included, has one owner: the
+// paper, a scene too long for the stage, or nobody once it has done its work.
+const gesture={owner:null,at:-1e9,size:0,since:0}
+function swallowGesture(){gesture.owner='nobody';gesture.at=gesture.since=performance.now()}
+function onWheel(e){
+ if(e.ctrlKey)return
+ const stage=$('#stage'),onStage=stage.contains(e.target),now=performance.now()
+ const dy=e.deltaY*(e.deltaMode===1?33:e.deltaMode===2?lensH:1),size=Math.abs(dy)
+ if(onStage&&Math.abs(e.deltaX)>size)return // Long equations scroll sideways.
+ const gap=now-gesture.at,fresh=gap>160||gesture.owner==='nobody'&&now-gesture.since>1200
+ const pushed=size>gesture.size*1.6+10 // A second flick on top of the first one's momentum.
+ gesture.at=now;gesture.size=size
+ // A few pixels of overflow are not worth a gesture of their own; they move along with the paper.
+ const over=stage.scrollHeight-stage.clientHeight,slight=over<60
+ const room=!slight&&(dy>0?over-stage.scrollTop>1:stage.scrollTop>1)
+ if(fresh)gesture.owner=idx&&onStage&&room?'scene':'paper'
+ else if(gesture.owner==='scene'&&!room&&(pushed||gap>60))gesture.owner='paper'
+ if(gesture.owner==='scene'&&onStage&&room)return
+ e.preventDefault()
+ if(gesture.owner!=='paper')return
+ if(!idx)return scrollCover(dy)
+ if(slight&&over>0)stage.scrollTop+=dy
+ // A mouse wheel arrives in steps and needs rounding off; a trackpad is already smooth.
+ scrub(dy,size>=80&&gap>28?.13:free&&cam.tau>.1&&gap<90?cam.tau*.9:.05)
+}
+let coverOver=0
+function scrollCover(dy){
+ if(coverGoal>=1&&coverP>.97&&dy>0){coverOver+=dy;if(coverOver>260){coverOver=0;swallowGesture();go(1)}return}
+ coverOver=0;setCover(coverGoal+dy/900)
+}
+function scrub(dy,tau=.05){
  if(!idx||!pageTop.length)return
- document.body.classList.add('scrolled')
- if(secondOn){hideSecond();aim();ignoreUntil=performance.now()+650;return}
- if(performance.now()<ignoreUntil)return
- cancelTween();cam=camTarget=clampCam(cam+dy);setCam()
- if(cam<-140&&dy<0){go(0);setCover(1);return}
- clearTimeout(pickTimer);pickTimer=setTimeout(()=>{const j=sceneAt();if(j!==idx)go(j,{follow:false})},60)
+ if(secondOn){aim();swallowGesture();hideSecond();return}
+ if(!free){free=true;cam.to=cam.x}
+ const to=cam.to+dy;cam.to=clampCam(to);cam.tau=tau||.05
+ if(!tau||reduce){snap(cam);setCam()}
+ // Leaving for the cover takes a deliberate pull past the top of page 1.
+ overTop=to<cam.to?overTop+cam.to-to:0
+ if(overTop>240){overTop=0;swallowGesture();go(0);setCover(1)}
+}
+// Change scene while the paper is still moving, but not while it is flying past.
+function followPaper(now){
+ if(!free||!idx||Math.abs(cam.v)>1900||now-switched<170)return
+ const j=sceneAt();if(j!==idx)go(j,{follow:false})
 }
 function sceneAt(){
- const line=cam+$('#lens').clientHeight*.44
- let best=idx||1,bd=Infinity
- for(let i=1;i<chapters.length;i++){
-  const [a,b]=span(chapters[i][2]),r=rectOn(+chapters[i][1],a,b)
-  const d=line<r.y?r.y-line:line>r.y+r.h?line-r.y-r.h:0
-  if(d<bd-.5){bd=d;best=i}
- }
+ const line=cam.x+lensH*.44
+ const away=i=>{const r=rectOn(+chapters[i][1],...span(chapters[i][2]));return Math.max(r.y-line,line-r.y-r.h,0)}
+ let best=idx,bd=away(idx)-18 // The present scene holds on a little, so the boundary never flickers.
+ for(let i=1;i<chapters.length;i++){const d=away(i);if(d<bd){bd=d;best=i}}
  return best
 }
 function updateFolio(){
- const mid=cam+$('#lens').clientHeight/2
+ const mid=cam.x+lensH/2
  let n=1;for(let p=1;p<=pages;p++)if(pageTop[p]<=mid)n=p
  $('#folio').textContent='p. '+n+' / '+pages
 }
@@ -255,10 +318,10 @@ function showSecond(id){
  hl2.innerHTML='<span class="mono">'+r.label+'</span>'
  $(`.sheet[data-page="${r.page}"]`).append(hl2);placeHighlights()
  const y=pageTop[r.page]+(r.from+r.to)/2*pageScale
- flyTo(y-$('#lens').clientHeight*.44);secondOn=true
+ flyTo(y-lensH*.44);secondOn=true;document.body.classList.add('citing')
  $('#return').hidden=false;$('#return').textContent='↩ Back to p. '+chapters[idx][1]
 }
-function hideSecond(){$('.hl2').hidden=true}
+function hideSecond(){$('.hl2').hidden=true;secondOn=false;document.body.classList.remove('citing')}
 function toggleOriginal(force){
  const on=document.body.classList.toggle('xray',force)
  $('#expand').innerHTML=on?'Back to the reading':'Read the original'
@@ -266,26 +329,55 @@ function toggleOriginal(force){
 }
 
 // ───────────────────────────── The thread between source and explanation
-let threadDrawn=0
-function drawThread(){
- const path=$('#threadpath'),A=$('#threadA'),B=$('#threadB'),svg=$('#thread')
- const scene=scenes[idx],lens=$('#lens').getBoundingClientRect()
- if(!scene||!idx||document.body.classList.contains('xray')||innerWidth<900||!focusRect){svg.style.opacity=0;return}
- const anchor=scene.querySelector('.statement .lead')||scene.querySelector('.equation .base')||scene.querySelector('h2')
- const t=anchor.getBoundingClientRect(),hl=$('.hl').getBoundingClientRect()
- let y1=hl.top+hl.height/2
- const visible=y1>lens.top+8&&y1<lens.bottom-8&&t.width>0
- svg.style.opacity=visible?1:0
- if(!visible)return
- const x1=lens.right,x2=t.left-18,y2=t.top+t.height/2,dx=Math.max(40,(x2-x1)*.55)
- path.setAttribute('d',`M${x1},${y1} C${x1+dx},${y1} ${x2-dx},${y2} ${x2},${y2}`)
- A.setAttribute('cx',x1);A.setAttribute('cy',y1);B.setAttribute('cx',x2);B.setAttribute('cy',y2)
- if(threadDrawn&&!reduce){
-  const L=path.getTotalLength(),k=Math.min(1,(performance.now()-threadDrawn)/900)
-  path.style.strokeDasharray=L;path.style.strokeDashoffset=L*(1-(1-Math.pow(1-k,3)))
-  B.style.opacity=k>.95?1:0
-  if(k>=1){threadDrawn=0;path.style.strokeDasharray='none'}
- }
+// A rule along the edge of the passage, and a line from it to the title. The line
+// leaves the rule at the height of the title whenever the passage reaches that far,
+// so it is usually straight; otherwise it turns two round corners in the gutter.
+// Once the passage has left the lens, the line stays and points up or down to it.
+const tie={x:spring(.15),y:spring(.15),drawn:0,away:0,hold:0}
+const holdThread=ms=>{tie.hold=performance.now()+(reduce?0:ms);tie.drawn=0}
+function titleAt(){
+ const h=scenes[idx].querySelector('h2'),s=scenes[idx]
+ // Offsets ignore the transforms of a scene that is still arriving.
+ return [s.offsetLeft+h.offsetLeft-18,s.offsetTop+h.offsetTop+parseFloat(getComputedStyle(h).lineHeight)/2]
+}
+function drawThread(now,dt){
+ const svg=$('#thread'),body=document.body.classList
+ if(!idx||body.contains('xray')||innerWidth<=900||!pageTop.length||now<tie.hold){svg.style.opacity=0;tie.drawn=0;return}
+ const lens=$('#lens').getBoundingClientRect(),stage=$('#stage'),box=stage.getBoundingClientRect()
+ const [tx,ty]=titleAt();tie.x.to=tx;tie.y.to=ty
+ if(tie.drawn<.02){snap(tie.x);snap(tie.y)}else{advance(tie.x,dt);advance(tie.y,dt)}
+ const top=Math.max(lens.top,lens.top+band.a.x-cam.x),bottom=Math.min(lens.bottom,lens.top+band.b.x-cam.x)
+ const x1=lens.right,x2=box.left+tie.x.x,y2=box.top+tie.y.x-stage.scrollTop
+ const shown=y2>box.top+6&&y2<box.bottom-6&&band.glow>.3
+ const gone=bottom-top<10,up=band.b.x-cam.x<lensH/2
+ tie.away=reduce||tie.drawn<.02?+gone:tie.away+(+gone-tie.away)*(1-Math.exp(-dt/.08))
+ if(Math.abs(tie.away-gone)<.002)tie.away=+gone
+ tie.drawn=reduce?+shown:tie.drawn+((shown?1:0)-tie.drawn)*(1-Math.exp(-dt/(shown?.13:.07)))
+ if(tie.drawn>.998)tie.drawn=1
+ svg.style.opacity=Math.min(1,tie.drawn*2.5)
+ if(tie.drawn<.004)return
+ const t=Math.min(top,lens.bottom),b=Math.max(bottom,lens.top),inset=Math.min(9,Math.max(0,b-t)/2)
+ // As the passage leaves, the foot of the line lets go of the paper and swings into the gutter.
+ const edge=b>t?Math.max(t+inset,Math.min(y2,b-inset)):up?lens.top:lens.bottom
+ const y1=edge+(up?16:-16)*tie.away,rail=x1+Math.min(26,(x2-x1)/2),x0=x1+(rail-x1)*tie.away
+ const d=y2-y1,r=Math.min(13,Math.abs(d)/2,rail-x1),r0=Math.min(r,rail-x0),q=Math.sign(d)
+ $('#threadpath').setAttribute('d',`M${x0},${y1}H${rail-r0}Q${rail},${y1} ${rail},${y1+q*r0}V${y2-q*r}Q${rail},${y2} ${rail+r},${y2}H${x2}`)
+ $('#threadpath').style.strokeDashoffset=1-tie.drawn
+ $('#threadrule').setAttribute('d',b>t?`M${x1},${t}V${b}`:'')
+ const tip=$('#threadtip'),h=up?-1:1
+ tip.setAttribute('d',`M${rail-4.5},${y1-5*h}L${rail},${y1+1*h}L${rail+4.5},${y1-5*h}`)
+ tip.style.opacity=Math.max(0,tie.away*2-1)
+ const end=$('#threadend');end.setAttribute('cx',x2);end.setAttribute('cy',y2);end.setAttribute('r',3*Math.max(0,tie.drawn*4-3))
+}
+// One clock moves the paper, then the highlight, then the thread, in that order,
+// so that within a frame they always agree.
+function moveDesk(now,dt){
+ if(advance(cam,dt))setCam()
+ followPaper(now)
+ const moved=[advance(band.a,dt),advance(band.b,dt)].some(Boolean),glow=band.glow
+ band.glow=Math.min(1,glow+dt/.35)
+ if(moved||glow!==band.glow)placeBand()
+ drawThread(now,dt)
 }
 
 // ───────────────────────────── Scenes
@@ -379,7 +471,7 @@ function returnToSlide(mark){
  const pane=paper.getBoundingClientRect(),end=mark.getBoundingClientRect()
  const timing={duration:420,easing:'cubic-bezier(.22,.75,.25,1)'}
  // Hold the lens at its final size so resizing the frame doesn't relayout the PDF.
- const fixed={width:lens.clientWidth+'px',height:lens.clientHeight+'px',flex:'none',overflow:'visible',transformOrigin:'0 0'}
+ const fixed={alignSelf:'flex-start',width:lens.clientWidth+'px',height:lens.clientHeight+'px',flex:'none',overflow:'visible',transformOrigin:'0 0'}
  const scale=start.width/end.width
  const x=start.left-full.left-(end.left-pane.left)*scale
  const y=start.top-full.top-(end.top-pane.top)*scale
@@ -389,40 +481,47 @@ function returnToSlide(mark){
  ],timing)
  paper.animate([full,pane].map(r=>({width:r.width+'px',height:r.height+'px',zIndex:40})),timing)
 }
+// The old scene lifts away as the new one settles in, both in the direction of travel.
+function swap(old,next,forward,instant){
+ const stage=$('#stage'),top=stage.scrollTop,H=stage.clientHeight,W=stage.clientWidth
+ const box=old&&old!==next&&!old.hidden&&{w:old.offsetWidth,r:W-old.offsetLeft-old.offsetWidth,o:+getComputedStyle(old).opacity}
+ for(const s of scenes){s.getAnimations().forEach(a=>a.cancel());s.style.cssText='';s.hidden=s!==next&&s!==old}
+ next.hidden=false
+ if(reduce||instant||!box){if(old&&old!==next)old.hidden=true;stage.scrollTop=0;return}
+ // Lifted out of the flow exactly where it was, pinned to the right edge of the stage.
+ old.style.cssText=`position:absolute;top:${-top}px;right:${box.r}px;width:${box.w}px;height:${top+H}px;min-height:0;margin:0;overflow:hidden;pointer-events:none`
+ stage.scrollTop=0
+ const s=forward?1:-1
+ old.animate([{opacity:box.o,transform:'none'},{opacity:0,transform:`translateY(${-12*s}px)`}],{duration:150,easing:'ease-in',fill:'forwards'}).onfinish=()=>{old.hidden=true;old.style.cssText='';old.getAnimations().forEach(a=>a.cancel())}
+ next.animate([{opacity:0,transform:`translateY(${22*s}px)`},{opacity:1,transform:'none'}],{duration:460,delay:90,easing:'cubic-bezier(.16,1,.3,1)',fill:'backwards'})
+}
+// While the paper slides in or out, set the scene at its final width so the text does not reflow.
+let settleTimer
+function holdWidth(el,cover){
+ if(reduce||innerWidth<=900)return
+ const full=innerWidth-(cover?0:$('#lens').offsetWidth),w=cover?full:Math.min(full,parseFloat(getComputedStyle(el).maxWidth)||full)
+ el.style.width=w+'px';el.style.marginLeft=`calc(100% - ${(full+w)/2}px)`;el.style.marginRight=0
+ clearTimeout(settleTimer);settleTimer=setTimeout(()=>{el.style.width=el.style.marginLeft=el.style.marginRight='';figures[idx].resize()},880)
+}
+let hashTimer
 function go(j,{push=true,follow=true,fromPaper=false}={}){
  j=Math.max(0,Math.min(chapters.length-1,j))
  const from=idx,forward=j>from
- if(follow)clearTimeout(pickTimer)
  closeOverlay();hidePeek();clearTip();hideSecond()
  if(follow&&document.body.classList.contains('xray'))toggleOriginal(false)
- if(j===idx&&scenes[j].hidden===false)return
- const old=scenes[from],next=scenes[j]
- idx=j;seen.add(j)
- if(push)history.replaceState(null,'','#'+(j+1))
- const wasCover=document.body.classList.contains('cover')
+ if(j===idx&&scenes[j].hidden===false){if(follow&&j)aim();return}
+ idx=j;seen.add(j);switched=performance.now()
+ // Browsers ration history updates; write the address once the reader has settled.
+ clearTimeout(hashTimer);if(push)hashTimer=setTimeout(()=>history.replaceState(null,'','#'+(idx+1)),220)
+ const wasCover=document.body.classList.contains('cover'),turning=wasCover!==(j===0)
+ swap(scenes[from],scenes[j],forward,fromPaper)
  document.body.classList.toggle('cover',j===0)
- if(old&&old!==next){
-  if(reduce||fromPaper)old.hidden=true
-  else old.animate([{opacity:1,transform:'none'},{opacity:0,transform:`translateY(${forward?-18:18}px)`}],{duration:220,easing:'ease-in'}).onfinish=()=>{if(idx!==from)old.hidden=true}
- }
- scenes.forEach((s,n)=>{if(n!==from&&n!==j)s.hidden=true})
- const reveal=()=>{
-  if(idx!==j)return
-  next.hidden=false;$('#stage').scrollTop=0
-  figures[j].resize()
-  if(j&&!next.classList.contains('textonly'))figures[j].activate(forward)
-  if(!reduce){
-   next.animate([{opacity:0},{opacity:1}],{duration:260,easing:'ease-out'})
-  }
-  threadDrawn=performance.now()
- }
- if(fromPaper)reveal()
- else setTimeout(reveal,old&&old!==next&&!reduce?200:0)
- if(j){
-  if(wasCover)setTimeout(()=>{layoutPaper();aim(true)},reduce?0:560)
-  else if(follow)aim()
-  else markPassage()
- }
+ clearTimeout(settleTimer)
+ if(turning)holdWidth(scenes[j],!j)
+ if(turning||fromPaper)holdThread(fromPaper?440:640)
+ figures[j].resize()
+ if(j&&!scenes[j].classList.contains('textonly'))figures[j].activate(forward)
+ if(j){if(follow)aim(wasCover);else markPassage()}
  refreshSpine()
 }
 const next=()=>{if(idx===0&&coverGoal<1){setCover(coverGoal<.3?.45:1);return}go(idx+1)}
@@ -490,7 +589,7 @@ function boot(){
  const start=Math.min(chapters.length-1,Math.max(0,(parseInt(location.hash.slice(1))||1)-1))
  idx=-1;scenes.forEach(s=>s.hidden=true)
  idx=start;scenes[start].hidden=false;document.body.classList.toggle('cover',!start);seen.add(start)
- requestAnimationFrame(()=>{layoutPaper();figures[start].resize();if(start)figures[start].activate();aim(true);threadDrawn=performance.now();refreshSpine()})
+ requestAnimationFrame(()=>{layoutPaper();figures[start].resize();if(start)figures[start].activate();aim(true);holdThread(250);refreshSpine()})
  document.addEventListener('click',e=>{
   const to=e.target.closest('[data-to]')
   if(to&&!e.metaKey&&!e.ctrlKey){
@@ -530,10 +629,7 @@ function boot(){
  document.addEventListener('focusin',e=>{const t=e.target;if(t.matches('.term')){const g=gloss.get(t.dataset.word);tip(t,g.name,g.meaning)}else if(t.matches('[data-bib]'))tipBib(t);else if(t.matches('.cite'))showPeek(t)})
  document.addEventListener('focusout',()=>{clearTip()})
  $('#stage').addEventListener('scroll',()=>{clearTip();hidePeek()})
- let over=0
- $('#stage').addEventListener('wheel',e=>{
-  if(idx)return
-  e.preventDefault();if(coverGoal>=1&&coverP>.97&&e.deltaY>0){over+=e.deltaY;if(over>260){over=0;go(1)}return}over=0;setCover(coverGoal+e.deltaY/900)},{passive:false})
+ $('#stage').addEventListener('wheel',onWheel,{passive:false})
  let touchY=null
  $('#stage').addEventListener('touchstart',e=>{if(!idx)touchY=e.touches[0].clientY},{passive:true})
  $('#stage').addEventListener('touchmove',e=>{if(idx||touchY==null)return;const y=e.touches[0].clientY;setCover(coverGoal+(touchY-y)/500);touchY=y},{passive:true})
@@ -561,9 +657,11 @@ function boot(){
  document.fonts.ready.then(()=>{layoutPaper();figures[idx].resize()})
  new ResizeObserver(()=>{layoutPaper();figures[idx]?.resize()}).observe($('#lens'))
  new ResizeObserver(()=>figures[idx]?.resize()).observe($('#stage'))
+ let last=performance.now()
  const loop=now=>{
+  const dt=Math.min(.05,Math.max(.001,(now-last)/1000));last=now
   if($('#overlay').hidden&&!scenes[idx].classList.contains('textonly'))figures[idx].paint(now)
-  drawThread()
+  moveDesk(now,dt)
   requestAnimationFrame(loop)
  }
  requestAnimationFrame(loop)

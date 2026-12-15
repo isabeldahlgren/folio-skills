@@ -2,7 +2,7 @@
 *{box-sizing:border-box}
 :root{
  --paper:#faf7f0;--ink:#17160f;--rubric:#b32b16;--blue:#36495f;--muted:#6d665a;--hair:#dcd5c6;
- --sans:-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;--desk:#1d1c19;--pw:clamp(340px,43vw,820px);--serif:KaTeX_Main,'Latin Modern Roman',Georgia,serif;--mono:Plex,ui-monospace,Menlo,monospace;
+ --sans:-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;--desk:#1d1c19;--pane:clamp(340px,43vw,820px);--pw:var(--pane);--serif:KaTeX_Main,'Latin Modern Roman',Georgia,serif;--mono:Plex,ui-monospace,Menlo,monospace;
  --ease:cubic-bezier(.7,0,.2,1)
 }
 html,body{height:100%}
@@ -32,22 +32,24 @@ kbd{font:10px/1 var(--mono);border:1px solid currentColor;border-radius:3px;padd
 
 /* ─── the desk and the paper */
 #paper{grid-row:2;grid-column:1;min-width:0;position:relative;background:radial-gradient(120% 90% at 60% 45%,#2a2824,var(--desk) 70%);overflow:hidden;display:flex;flex-direction:column;z-index:2}
-#lens{position:relative;flex:1;overflow:hidden;cursor:grab;touch-action:none}
+/* the lens keeps its width and slides with the edge of the pane, so the pages never rescale in motion */
+#lens{position:relative;flex:1;align-self:flex-end;width:var(--pane);overflow:hidden;cursor:grab;touch-action:none}
 #lens:active{cursor:grabbing}
 #sheets{position:absolute;inset:0 0 auto 0;will-change:transform}
-.sheet{position:absolute;background:#fff;box-shadow:0 1px 2px #0006,0 18px 50px -12px #000a;transition:filter .6s}
+.sheet{position:absolute;background:#fff;box-shadow:0 1px 2px #0006,0 18px 50px -12px #000a}
 .sheet img{width:100%;height:100%;display:block;pointer-events:none;user-select:none}
-.sheet:not(.here){filter:brightness(.66) contrast(.9)}
 .pno{position:absolute;top:10px;right:14px;color:#9a948a;font-size:11px}
 .mark{position:absolute;border-radius:2px;transition:background .2s}
 .mark:before{content:'';position:absolute;left:-10px;top:2px;bottom:2px;width:2px;background:#b9b1a2;transition:background .2s}
 .mark:hover{background:#b32b160d}
 .mark:hover:before{background:var(--rubric)}
 body:not(.xray) .mark.current{pointer-events:none}
-.hl{position:absolute;pointer-events:none;box-shadow:0 0 0 200vmax #1d1c1940;background:#ffcf6a1f;border-radius:2px;z-index:2;transition:top .5s,height .5s}
-.hl i{position:absolute;left:-15px;top:-3px;bottom:-3px;width:7px;border:2px solid var(--rubric);border-right:0}
-.hl.pulse{animation:pulse 1.6s .55s var(--ease) backwards}
-@keyframes pulse{0%{background:#ffcf6a00;box-shadow:0 0 0 200vmax #1d1c1900}55%{background:#ffcf6a55}100%{background:#ffcf6a1f;box-shadow:0 0 0 200vmax #1d1c1940}}
+.mark.current:before{opacity:0}
+/* the passage being explained: a wash over it, a veil over the rest; folio.js moves all three */
+.wash,.veil{position:absolute;top:0;pointer-events:none;will-change:transform,opacity}
+.wash{height:100px;transform-origin:0 0;background:#ffcf6a2e;z-index:2}
+.veil{left:-100vw;right:-100vw;height:4000px;background:#f3efe64d;z-index:1}
+body.xray .veil,body.citing .veil,body.citing .wash{visibility:hidden}
 .hl2{position:absolute;pointer-events:none;outline:1.5px dashed var(--blue);outline-offset:4px;background:#36495f10;z-index:3}
 .hl2 span{position:absolute;top:-25px;left:-4px;background:var(--blue);color:#fff;font-size:10px;padding:3px 6px;text-transform:uppercase;letter-spacing:.08em}
 #paperbar{display:flex;align-items:center;gap:1em;padding:0 16px;height:38px;color:#bdb6a8;font:11px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;border-top:1px solid #ffffff14;flex-shrink:0}
@@ -56,12 +58,12 @@ body:not(.xray) .mark.current{pointer-events:none}
 
 
 /* Read the original: the paper takes the whole desk */
+body.xray #lens{width:100%}
 body.xray #paper{position:fixed;inset:46px 0 56px 0;z-index:40;animation:rise .55s var(--ease)}
 @keyframes rise{from{opacity:.4;transform:scale(.97)}}
-body.xray .sheet:not(.here){filter:brightness(.8)}
 
 /* ─── the stage */
-#stage{grid-row:2;grid-column:2;overflow-y:auto;overflow-x:hidden;position:relative;scrollbar-width:thin;scrollbar-color:#cfc7b6 transparent;min-width:0}
+#stage{grid-row:2;grid-column:2;overflow-y:auto;overscroll-behavior:contain;overflow-x:hidden;position:relative;scrollbar-width:thin;scrollbar-color:#cfc7b6 transparent;min-width:0}
 .cover #stage{grid-column:1/-1}
 .scene{position:relative;min-height:100%;display:flex;flex-direction:column;justify-content:safe center;padding:clamp(22px,3.4vh,56px) clamp(26px,4.6vw,92px);max-width:61em;margin:0 auto}
 .scene[hidden]{display:none}
@@ -129,10 +131,12 @@ body.xray .sheet:not(.here){filter:brightness(.8)}
 .pfoot{color:var(--muted);margin-top:.7em;padding-top:.5em;border-top:1px solid var(--hair);font-size:10px;text-transform:uppercase;letter-spacing:.08em}
 
 /* the thread */
-#thread{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:20;transition:opacity .3s;overflow:visible}
-#threadpath{fill:none;stroke:var(--rubric);stroke-width:1.25}
-#threadA,#threadB{fill:var(--rubric)}
-#threadB{transition:opacity .3s}
+#thread{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:20;overflow:visible;opacity:0}
+#threadpath,#threadrule,#threadtip{fill:none;stroke:var(--rubric)}
+#threadtip{stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+#threadpath{stroke-width:1.25;stroke-dasharray:1}
+#threadrule{stroke-width:2}
+#threadend{fill:var(--rubric)}
 
 /* ─── spine: segmented progress, one capsule per scene, coloured by part */
 #spine{grid-column:1/-1;display:flex;align-items:center;gap:28px;padding:0 28px;background:var(--paper);z-index:30;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
@@ -200,6 +204,7 @@ table.cmp th{font-weight:normal;font-style:italic;color:var(--muted);border-top:
  body{grid-template-columns:minmax(0,1fr);grid-template-rows:46px var(--ph,32svh) minmax(0,1fr) 50px;transition:grid-template-rows .7s var(--ease)}
  body.cover{--ph:0px}
  #paper{grid-row:2;grid-column:1}
+ #lens{width:100%}
  #stage,.cover #stage{grid-row:3;grid-column:1}
  #spine{grid-row:4;gap:.8em;padding:0 12px 8px}
  .gname{display:none}.ticks{gap:6px}
@@ -308,10 +313,6 @@ table.fibers tr:last-child td,table.fibers tr:last-child th{border-bottom:1px so
 .cover .still{display:none}
 /* a light desk: pages separated by air, not a black band */
 #paper{background:#ece7dd}
-.sheet{box-shadow:0 1px 2px #0000001a,0 10px 30px -14px #00000040}
-.sheet:not(.here){filter:saturate(.8) opacity(.62)}
-body.xray .sheet:not(.here){filter:none}
-.hl{box-shadow:0 0 0 200vmax #ece7dd30}
 
 /* the progress bar in one accent: pale unread, gray read, red current */
 .tick{background:#e4ddd0}
