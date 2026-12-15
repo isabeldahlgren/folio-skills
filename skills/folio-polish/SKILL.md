@@ -1,0 +1,90 @@
+---
+name: folio-polish
+description: Substantially improve an existing Folio (the interactive paper reader with folio.html, edition.js and figures.js, as made by paper-to-folio) without changing the site around it. Rewrites the scenes to be clearer and more intuitive, sets worked examples as displayed mathematics, corrects errors against the paper, and keeps only a few quiet, purposeful figures or animations. Use whenever the user wants a folio, folio edition or its slides, scenes, text, figures or animations made better, clearer, more instructive, more intuitive, less cluttered or less distracting, even if they only say "improve the folio" or "fix the slides of this paper". Not for creating a folio from a paper; that is paper-to-folio.
+---
+
+# Folio polish
+
+A folio sets the printed paper on the left and a sequence of scenes on the right. Your job is the scenes. The finished folio should read as if a good mathematician were explaining the paper at a blackboard: a small example first, the decisive calculation in full view, then what it means. The mathematics carries the page. Pictures and motion support it in a few places.
+
+## What you may change
+
+Scene text and figures only: `edition.js` (cover question, context and answer; scene titles, intro, formula, answer, takeaway) and `figures.js`. Leave `folio.css`, `folio.js` and `folio.html` alone, and with them the fonts, top bar, progress bar, layout and transitions. Keep the reader’s design intact.
+
+Scene count, order, keys and group names show up in the progress bar, so keep them. Keep page anchors (`page`, `from`, `to`), result ids and the bibliography too, unless one is wrong.
+
+Older folios split the content differently, for example `folio-reading.js` and `folio-figures.js`. Read `folio.html` for the script list and work out which files hold content. If several folios exist, choose the one the user names; otherwise use the most recent and say which.
+
+## 1. Read before writing
+
+1. Copy the folio to a scratch directory as the baseline.
+2. Read all of the edition text, `figures.js`, and enough of `folio.js` to know how scenes are built.
+3. Read the paper in full (`pdftotext -layout paper.pdf`), not only the highlighted passages. Render a page to an image when a formula matters, because text extraction mangles fractions and exponents.
+4. Follow the project’s writing guide and any applicable `CLAUDE.md`.
+5. Run the check script below on the baseline and look at the screenshots.
+
+Compare every formula, number and hypothesis in the folio with the paper as you go. Folios contain transcription errors. In one, the bound printed as 6k² − 7k + 1 − k(k−1)/A had become 6k² − 6k + 1 − k(k−1)/A, which no amount of nicer prose would have repaired.
+
+## 2. Rewrite the scenes
+
+For each scene, ask what a reader would not see from the current text, and what smallest example would show it.
+
+- **Pick one running example** small enough to compute by hand, preferably the paper's own, and return to it. The reader then recognises the objects and only the idea is new.
+- **Put the concrete case before the general statement.** Six monomials listed out explain a binomial coefficient better than a sentence about distributing powers.
+- **Show the calculation.** If the text says two things cancel, display the cancellation. If a matrix loses rank, display the matrix and the vector it kills. If a proof works backwards from a kernel vector, display that chain with numbers.
+- **Give the reason, not just the step.** "Squaring fails because squares can be rotated" teaches more than "the determinant vanishes at two".
+- **Use titles that state the point** of the scene.
+- **Link the scenes.** The end of one should raise the question the next one answers.
+- **Keep it short.** One idea per scene, two short paragraphs and one or two displays. Plain words, no hype, no jargon left undefined. If a scene needs scrolling at 1440×900, cut it.
+
+Keep hypotheses, quantifiers and uncertainty intact when simplifying. Where your example or explanation is not in the paper, do not attribute it to the authors. Verify every new number by computing it, with a script when it is not obvious by hand. If the paper itself seems inconsistent, say so carefully in the scene and report it to the user.
+
+Text mechanics, which are easy to get wrong:
+
+- In `intro` and `answer`, `$…$` is inline and `$$…$$` is a centred display. `formula` is bare TeX between the two, and `theorem` layout hides it, so put displays for theorem scenes inside the text.
+- Neither `$…$` nor `$$…$$` may contain a dollar sign. Tables work as `\begin{array}{c|ccc}`. Use `\color{#b32b16}` sparingly to mark the entry that matters.
+- Keep each paragraph or display on one source line. Keep citations such as `[24, 27]` and exact result labels such as `Lemma 4`, since the reader turns them into links.
+- In `theorem` layout the figure comes before the text, and in `stack` layout it comes between intro and answer. Word any reference to it accordingly.
+- `edition.js` is `const edition = {JSON};`. Edit it with a short Node script that loads the object, assigns the changed fields and writes it back with two-space indentation, so the diff shows only what you changed. Check first that an unedited round trip reproduces the file.
+
+## 3. Choose a few figures
+
+Start with no figures. Add each one only when it helps explain the mathematics.
+
+Draw a figure when the idea is spatial or structural and a formula would hide it. Good candidates:
+
+- the standard picture of the central object, annotated with the paper's notation, such as a neural network with its matrices, layers and degrees;
+- a surface or shape that makes a dimension or constraint visible, such as a cone of reachable points;
+- a symmetry shown on the object it acts on.
+
+Three to five in a folio of 25 scenes, cover included, is about right. Everything else is better as a display, a small table or a worked example. Charts of five numbers, bar charts, steppers through a proof and sliders that rescale a formula are usually a table or an equation in disguise.
+
+Motion needs a second justification: something specific changes or stays fixed, and watching it is the point. Then:
+
+- play once on arrival, then rest on a complete, meaningful still;
+- take roughly 3 to 5 seconds, or up to about 10 for a slow tour of a shape;
+- move one thing at a time, with no loops, pulses, counters or decorative movement;
+- avoid control panels. Direct dragging is fine when it feels natural, and it should stop the automatic motion;
+- keep the cover still;
+- show the final state at once when `reduce` is true.
+
+Build figures as inline SVG inside `.figure`, with the existing canvas hidden. A factory is `figuresByKey.key = (section, reduce) => ({activate(){…}, paint(now){…}})`. The reader calls `activate` each time the scene opens and `paint` on every frame while it is visible, so drive motion from `paint` and no timer needs cleaning up. A scene without a factory is set as text only. Match the house palette: ink `#17160f`, red `#b32b16` for the one thing to look at, blue `#36495f` for a second, muted `#6d665a`, hairlines `#c7bead`, paper `#faf7f0`. Set word labels such as "Input" in the site's sans serif, `var(--sans)`, and mathematics in `KaTeX_Main` with `KaTeX_Math` italic for variables. Give each SVG a `role="img"` and an `aria-label` that says what it shows.
+
+## 4. Check
+
+`scripts/check.mjs` opens every scene in Chromium, saves screenshots and contact sheets, and reports script errors, TeX errors, clipped formulas and scenes that scroll. With a baseline it also reports any change to the site files, scene order, anchors, results or references.
+
+```sh
+S="$HOME/.claude/skills/folio-polish"  # Adjust for other installations
+mkdir -p "$SCRATCH/pw" && cd "$SCRATCH/pw" && npm init -y >/dev/null && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm i playwright-core
+node "$S/scripts/check.mjs" /abs/path/to/folio-dir "$SCRATCH/shots" --baseline "$SCRATCH/orig"
+```
+
+Run it from the directory where `playwright-core` is installed. It uses a cached Playwright Chromium or Google Chrome. Add `--size 390x844` for a phone, `--size 1280x720` for a small laptop, `--reduced` for reduced motion, `--scenes 2,5` for some scenes, and `--frames 500,2000,5000` to capture animations part way through. Screenshots are taken 1.2 seconds after a scene opens, so an animated figure may look unfinished; use `--frames` to see where it rests. A full run takes a minute or two, so allow a longer command timeout.
+
+Then look at every contact sheet. The script cannot see a label sitting on a line, an arrow running into the text, or a figure that says nothing. Reread the text once as a newcomer, and ask of each figure whether the scene would be worse without it. Remove it if not.
+
+## 5. Report
+
+Keep the report short: what changed in the approach, which figures remain and why, errors corrected against the paper with both versions shown, and which examples are yours and not the authors'. Mention a packaged zip of the folio that is now out of date, and offer to rebuild it. Do not commit unless asked.
+
