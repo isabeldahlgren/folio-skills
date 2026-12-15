@@ -1,15 +1,19 @@
 # Folio skills
 
-A folio sets a paper beside a sequence of short scenes that explain it. Each scene points to the passage it comes from. This repository holds two skills for Claude Code and Codex:
+A folio sets a paper beside a sequence of short scenes that explain it. Each scene points to the passage it comes from. This repository holds two skills:
 
-- [paper-to-folio](skills/paper-to-folio/SKILL.md) makes a folio from a PDF, a manuscript or an arXiv link.
-- [folio-polish](skills/folio-polish/SKILL.md) improves an existing folio. It checks the explanation against the paper, works through small examples and leaves the layout alone.
+- [paper-to-folio](skills/paper-to-folio/SKILL.md) makes a folio from a PDF, a manuscript or an arXiv link. For Claude Code and Codex.
+- [folio-polish](skills/folio-polish/SKILL.md) improves an existing folio. It checks the explanation against the paper, works through small examples and leaves the layout alone. For Claude Code.
 
 ## Install
 
-Paste this into Claude Code or Codex:
+Paste this into Claude Code:
 
 > Install the skills paper-to-folio and folio-polish from https://github.com/isabeldahlgren/folio-skills as personal skills, so that I can use them in any folder. They are in the skills folder of that repository. Copy each one in full, including its scripts and assets. Also check that uv is installed, and install it if it is missing. Tell me what you did and whether I need to restart.
+
+Or paste this into Codex:
+
+> Install the skill paper-to-folio from https://github.com/isabeldahlgren/folio-skills as a personal skill, so that I can use it in any folder. It is in the skills folder of that repository. Copy it in full, including its scripts and assets. Also check that uv is installed, and install it if it is missing. Tell me what you did and whether I need to restart.
 
 To install by hand on macOS or Linux, clone the repository:
 
@@ -28,7 +32,7 @@ For Codex:
 
 ```sh
 mkdir -p ~/.agents/skills
-cp -R folio-skills/skills/paper-to-folio folio-skills/skills/folio-polish ~/.agents/skills/
+cp -R folio-skills/skills/paper-to-folio ~/.agents/skills/
 ```
 
 Then [install uv](https://docs.astral.sh/uv/getting-started/installation/), which paper-to-folio uses to run its build script.
@@ -55,7 +59,7 @@ If you keep several folios beside a shared `index.html`, ask for a back arrow to
 
 ## Improve a folio
 
-Open the folio's folder and ask:
+In Claude Code, open the folio's folder and ask:
 
 > Use the folio-polish skill on this folio. Check the equations against the PDF, and work through a small example before each general result.
 
