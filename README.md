@@ -53,6 +53,8 @@ Open the folder containing your paper in Claude Code or Codex and ask:
 
 The result is a new folder. Open `folio.html` inside it in a browser. It works offline, as long as the folder stays together.
 
+Choose **Original** to read the paper full screen. Click an orange highlight to return to the matching scene. The paper slides back into place, keeping that passage in view.
+
 Read every scene against the paper before you share it. The assistant can make mistakes in formulas, hypotheses and examples.
 
 If you keep several folios beside a shared `index.html`, ask for a back arrow to add a link to that page.

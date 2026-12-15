@@ -168,9 +168,24 @@ function buildPaper(){
  const lens=$('#lens')
  lens.addEventListener('wheel',e=>{e.preventDefault();scrub(e.deltaY)},{passive:false})
  let drag=null
- lens.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;drag={y:e.clientY,last:e.clientY,moved:false};lens.setPointerCapture(e.pointerId)})
- lens.addEventListener('pointermove',e=>{if(!drag)return;const dy=e.clientY-drag.y;if(Math.abs(dy)>3)drag.moved=true;if(drag.moved){scrub(drag.last-e.clientY)}drag.last=e.clientY})
+ lens.addEventListener('pointerdown',e=>{
+  const button=e.target.closest('button')
+  if(button&&!button.matches('.mark'))return
+  drag={y:e.clientY,last:e.clientY,moved:false}
+  const target=button||lens
+  target.setPointerCapture(e.pointerId)
+ })
+ lens.addEventListener('pointermove',e=>{
+  if(!drag)return
+  if(!drag.moved&&Math.abs(e.clientY-drag.y)>3){
+   drag.moved=true
+   lens.setPointerCapture(e.pointerId) // Release over the lens so a drag won't click a passage.
+  }
+  if(drag.moved)scrub(drag.last-e.clientY)
+  drag.last=e.clientY
+ })
  lens.addEventListener('pointerup',()=>drag=null)
+ lens.addEventListener('pointercancel',()=>drag=null)
  $('#return').onclick=()=>{hideSecond();aim()}
  $('#expand').onclick=()=>toggleOriginal()
 }
@@ -354,19 +369,40 @@ function refreshSpine(){
 }
 
 // ───────────────────────────── Navigation
-function go(j,{push=true,follow=true}={}){
+// Keep the clicked passage in view as the paper shrinks back into its pane.
+function returnToSlide(mark){
+ const paper=$('#paper'),lens=$('#lens')
+ const full=paper.getBoundingClientRect(),start=mark.getBoundingClientRect()
+ go(+mark.dataset.to,{fromPaper:true})
+ if(reduce)return
+ layoutPaper()
+ const pane=paper.getBoundingClientRect(),end=mark.getBoundingClientRect()
+ const timing={duration:420,easing:'cubic-bezier(.22,.75,.25,1)'}
+ // Hold the lens at its final size so resizing the frame doesn't relayout the PDF.
+ const fixed={width:lens.clientWidth+'px',height:lens.clientHeight+'px',flex:'none',overflow:'visible',transformOrigin:'0 0'}
+ const scale=start.width/end.width
+ const x=start.left-full.left-(end.left-pane.left)*scale
+ const y=start.top-full.top-(end.top-pane.top)*scale
+ lens.animate([
+  {...fixed,transform:`translate(${x}px,${y}px) scale(${scale})`},
+  {...fixed,transform:'none'}
+ ],timing)
+ paper.animate([full,pane].map(r=>({width:r.width+'px',height:r.height+'px',zIndex:40})),timing)
+}
+function go(j,{push=true,follow=true,fromPaper=false}={}){
  j=Math.max(0,Math.min(chapters.length-1,j))
  const from=idx,forward=j>from
- if(j===idx&&scenes[j].hidden===false){closeOverlay();return}
+ if(follow)clearTimeout(pickTimer)
  closeOverlay();hidePeek();clearTip();hideSecond()
  if(follow&&document.body.classList.contains('xray'))toggleOriginal(false)
+ if(j===idx&&scenes[j].hidden===false)return
  const old=scenes[from],next=scenes[j]
  idx=j;seen.add(j)
  if(push)history.replaceState(null,'','#'+(j+1))
  const wasCover=document.body.classList.contains('cover')
  document.body.classList.toggle('cover',j===0)
  if(old&&old!==next){
-  if(reduce)old.hidden=true
+  if(reduce||fromPaper)old.hidden=true
   else old.animate([{opacity:1,transform:'none'},{opacity:0,transform:`translateY(${forward?-18:18}px)`}],{duration:220,easing:'ease-in'}).onfinish=()=>{if(idx!==from)old.hidden=true}
  }
  scenes.forEach((s,n)=>{if(n!==from&&n!==j)s.hidden=true})
@@ -380,7 +416,8 @@ function go(j,{push=true,follow=true}={}){
   }
   threadDrawn=performance.now()
  }
- setTimeout(reveal,old&&old!==next&&!reduce?200:0)
+ if(fromPaper)reveal()
+ else setTimeout(reveal,old&&old!==next&&!reduce?200:0)
  if(j){
   if(wasCover)setTimeout(()=>{layoutPaper();aim(true)},reduce?0:560)
   else if(follow)aim()
@@ -456,7 +493,12 @@ function boot(){
  requestAnimationFrame(()=>{layoutPaper();figures[start].resize();if(start)figures[start].activate();aim(true);threadDrawn=performance.now();refreshSpine()})
  document.addEventListener('click',e=>{
   const to=e.target.closest('[data-to]')
-  if(to&&!e.metaKey&&!e.ctrlKey){e.preventDefault();go(+to.dataset.to);return}
+  if(to&&!e.metaKey&&!e.ctrlKey){
+   e.preventDefault()
+   if(to.matches('body.xray .mark'))returnToSlide(to)
+   else go(+to.dataset.to)
+   return
+  }
   const bb=e.target.closest('[data-bib]')
   if(bb){e.preventDefault();clearTip();bibliographyOverlay(bb.dataset.bib);return}
   const c=e.target.closest('.cite')

@@ -40,4 +40,6 @@ Default to text, including on the cover. Use motion only when the reader learns 
 
 ## Verify and deliver
 
+Open **Original** and click the orange highlight. The paper should shrink back into its pane over 420 ms, keeping the passage in view beside its scene. Scroll to another passage and repeat. Check that dragging scrolls the paper and that reduced motion makes the return instant.
+
 Open the new folder’s `folio.html` in a browser. Check the cover sequence, each scene and highlighted passage, spine, back navigation, Outline, Results previews and jumps, Definitions, References, Original and PDF. Verify that Contents, Results, Definitions and References each have a working Close button in the original muted monospace style, with no border or background. Escape should leave these panels open. Check math, loaded fonts, narrow screens, reduced motion and console errors. Compare numbers and citations to the source. Fix issues before delivery. Link the entry page and keep the entire folder together for offline use. When a portable artifact is needed, zip the folder. State any source or verification limitations.

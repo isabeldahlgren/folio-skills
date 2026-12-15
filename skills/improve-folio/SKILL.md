@@ -72,6 +72,8 @@ Build figures as inline SVG inside `.figure`, with the existing canvas hidden. A
 
 ## 4. Check
 
+If the baseline supports it, check that clicking the orange highlight in **Original** still returns to the matching scene. The paper should ease back into its pane over 420 ms, or return instantly with reduced motion. Dragging should still scroll the paper.
+
 `scripts/check.mjs` opens every scene in Chromium, saves screenshots and contact sheets, and reports script errors, TeX errors, clipped formulas and scenes that scroll. With a baseline it also reports any change to the site files, scene order, anchors, results or references.
 
 ```sh

@@ -43,7 +43,7 @@ kbd{font:10px/1 var(--mono);border:1px solid currentColor;border-radius:3px;padd
 .mark:before{content:'';position:absolute;left:-10px;top:2px;bottom:2px;width:2px;background:#b9b1a2;transition:background .2s}
 .mark:hover{background:#b32b160d}
 .mark:hover:before{background:var(--rubric)}
-.mark.current{pointer-events:none}
+body:not(.xray) .mark.current{pointer-events:none}
 .hl{position:absolute;pointer-events:none;box-shadow:0 0 0 200vmax #1d1c1940;background:#ffcf6a1f;border-radius:2px;z-index:2;transition:top .5s,height .5s}
 .hl i{position:absolute;left:-15px;top:-3px;bottom:-3px;width:7px;border:2px solid var(--rubric);border-right:0}
 .hl.pulse{animation:pulse 1.6s .55s var(--ease) backwards}
