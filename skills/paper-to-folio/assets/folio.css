@@ -176,9 +176,8 @@ body.xray .sheet:not(.here){filter:brightness(.8)}
 @keyframes fade{from{opacity:0}}
 #sheet{max-width:1180px;margin:0 auto;padding:5vh 5vw 8vh;position:relative}
 #sheet h1{font-weight:normal;font-size:clamp(40px,5vw,80px);letter-spacing:-.03em;margin:0 0 .5em}
-#sheet .close-panel{float:right;position:sticky;top:16px;z-index:1;margin-left:12px;padding:10px 18px;border:1px solid currentColor;border-radius:8px;background:#faf7f0;color:var(--ink);font:500 14px/20px var(--sans)}
-#sheet .close-panel:hover{color:var(--rubric)}
-@media(max-width:380px){#sheet h1{clear:right;padding-top:12px}}
+#sheet .x{position:absolute;right:5vw;top:5vh;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+#sheet .x:hover{color:var(--rubric)}
 .toc{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:2em 3em}
 .toc h3{font-weight:normal;color:var(--rubric);font-size:1.05em;border-bottom:1px solid var(--ink);padding-bottom:.3em;margin:0 0 .3em}
 .toc a{display:grid;grid-template-columns:2.2em 1fr auto;gap:.6em;padding:.55em 0;border-bottom:1px solid var(--hair);color:var(--ink);text-decoration:none;align-items:baseline}

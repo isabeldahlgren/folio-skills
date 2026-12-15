@@ -416,7 +416,7 @@ function showPeek(el){
  place(el,box,true)
 }
 function hidePeek(){peekFor=null;$('#peek').hidden=true}
-function overlay(html){$('#sheet').innerHTML='<button class="close-panel" type="button" onclick="closeOverlay()">Close</button>'+html;$('#overlay').hidden=false;$('#overlay').scrollTop=0;clearTip();hidePeek()}
+function overlay(html){$('#sheet').innerHTML='<button class="x mono" type="button" onclick="closeOverlay()">Close</button>'+html;$('#overlay').hidden=false;$('#overlay').scrollTop=0;clearTip();hidePeek()}
 function closeOverlay(){$('#overlay').hidden=true}
 function outline(){
  let html='<h1>Contents</h1><div class="toc">'
