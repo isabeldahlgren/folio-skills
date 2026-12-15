@@ -34,6 +34,16 @@ If the user asks for a back arrow, append `--back-arrow` to the build command. T
 - Populate Results with precise statements and plain explanations in source order. For empirical or qualitative papers use actual findings with their scope and evidence. Keep unnumbered findings descriptive. Populate Definitions with the paper's meanings and useful aliases. Map symbols locally when their meaning changes.
 - Include the complete bibliography. Explain how each work enters this paper and link citations where used. Use the actual printed passage for each scene and result. For multi-page arguments anchor the decisive lines and cover separate steps in further scenes.
 
+## Record how the results depend on each other
+
+The Results panel switches between a list and a graph. An arrow runs from a result to each result whose proof cites it. Fill in `name`, `uses` and `terms` for the results as described in the edition format.
+
+- Take the arrows from the printed proofs. Read every proof on the rendered page, including proofs placed later or in an appendix, because text extraction drops citations inside or next to displays. Record what the proof cites, also when it only adapts another proof ("the proof of Lemma 3 applies"). Do not add arrows for shared themes, order of presentation, or remarks that compare two results.
+- List direct citations only. The reader traces indirect ones.
+- Use `terms` for definitions that a statement is phrased in. These links appear only for the selected result.
+- If a proof goes through a lemma missing from Results, add that lemma, so that the chain has no gaps.
+- For papers without proofs, use arrows only where the paper explicitly derives one finding from another. If it never does, leave `uses` out and the panel stays a list.
+
 ## Choose figures sparingly
 
 Default to text, including on the cover. Use motion only when the reader learns something specific by watching a quantity change, a construction unfold or an invariant persist. Identify the varying quantity and the inference first. If prose, a formula, a table or a still communicates it equally well, use that. Keep the argument understandable without motion. Avoid decorative loops and unrelated examples.
@@ -44,4 +54,4 @@ Keep the bundled scrolling and scene transitions. Scroll over each pane and reve
 
 Open **Original** and click the orange highlight. The paper should shrink back into its pane over 420 ms, keeping the passage in view beside its scene. Scroll to another passage and repeat. Check that dragging scrolls the paper and that reduced motion makes the return instant.
 
-Open the new folder’s `folio.html` in a browser. Check the cover sequence, each scene and highlighted passage, spine, back navigation, Outline, Results previews and jumps, Definitions, References, Original and PDF. Verify that Contents, Results, Definitions and References each have a working Close button in the original muted monospace style, with no border or background. Escape should leave these panels open. Check math, loaded fonts, narrow screens, reduced motion and console errors. Compare numbers and citations to the source. Fix issues before delivery. Link the entry page and keep the entire folder together for offline use. When a portable artifact is needed, zip the folder. State any source or verification limitations.
+Open the new folder’s `folio.html` in a browser. Check the cover sequence, each scene and highlighted passage, spine, back navigation, Results previews and jumps, Definitions, References, Original and PDF. The menu has no Outline entry. Original must also work from the cover, where it opens the paper at page 1 and a second click returns to the cover. Open the results graph, compare every arrow with the proof it comes from, and check that no name is cut off. Verify that Results, Definitions and References each have a working Close button in the original muted monospace style, with no border or background. Escape should leave these panels open. Check math, loaded fonts, narrow screens, reduced motion and console errors. Compare numbers and citations to the source. Fix issues before delivery. Link the entry page and keep the entire folder together for offline use. When a portable artifact is needed, zip the folder. State any source or verification limitations.

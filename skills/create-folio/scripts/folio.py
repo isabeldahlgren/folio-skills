@@ -51,6 +51,22 @@ def validate(d):
         require(re.fullmatch(r"[a-zA-Z0-9_.-]+",r["id"]) and r["id"] not in ids and r["label"] not in labels, "Check result IDs and labels")
         ids.add(r["id"])
         labels.add(r["label"])
+    for r in d["results"]:
+        for key in ("uses", "terms"):
+            links = r.get(key, [])
+            require(isinstance(links, list) and r["id"] not in links and all(i in ids for i in links),
+                    f"Check {key} of result {r['id']}")
+    # Arrows in the results graph must lead somewhere: no circular dependencies.
+    uses = {r["id"]: set(r.get("uses", [])) for r in d["results"]}
+    cited = set().union(*uses.values())
+    for r in d["results"]:
+        if uses[r["id"]] or r["id"] in cited:
+            fields(r, "name")
+    while uses:
+        ready = [i for i, u in uses.items() if not u & uses.keys()]
+        require(ready, "Circular uses among results "+", ".join(uses))
+        for i in ready:
+            del uses[i]
     for b in d["references"]:
         fields(b, "a t v role")
     for s in scenes:

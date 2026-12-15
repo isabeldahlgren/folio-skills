@@ -219,6 +219,8 @@ function flyTo(y,instant=false){
 // Point the lens at the current passage.
 function aim(instant=false){
  $('#return').hidden=true
+ // The cover has no passage of its own; the paper opens at the top of page 1.
+ if(!idx){$$('.mark.current').forEach(m=>m.classList.remove('current'));return flyTo(-36,instant)}
  const r=markPassage(instant);if(!r)return
  flyTo(r.y+r.h/2-lensH*.44,instant)
  band.a.tau=band.b.tau=cam.tau // Highlight and paper travel as one.
@@ -274,7 +276,7 @@ function onWheel(e){
  if(gesture.owner==='scene'&&onStage&&room)return
  e.preventDefault()
  if(gesture.owner!=='paper')return
- if(!idx)return scrollCover(dy)
+ if(!idx&&!document.body.classList.contains('xray'))return scrollCover(dy)
  if(slight&&over>0)stage.scrollTop+=dy
  // A mouse wheel arrives in steps and needs rounding off; a trackpad is already smooth.
  scrub(dy,size>=80&&gap>28?.13:free&&cam.tau>.1&&gap<90?cam.tau*.9:.05)
@@ -285,14 +287,14 @@ function scrollCover(dy){
  coverOver=0;setCover(coverGoal+dy/900)
 }
 function scrub(dy,tau=.05){
- if(!idx||!pageTop.length)return
+ if(!idx&&!document.body.classList.contains('xray')||!pageTop.length)return
  if(secondOn){aim();swallowGesture();hideSecond();return}
  if(!free){free=true;cam.to=cam.x}
  const to=cam.to+dy;cam.to=clampCam(to);cam.tau=tau||.05
  if(!tau||reduce){snap(cam);setCam()}
  // Leaving for the cover takes a deliberate pull past the top of page 1.
  overTop=to<cam.to?overTop+cam.to-to:0
- if(overTop>240){overTop=0;swallowGesture();go(0);setCover(1)}
+ if(idx&&overTop>240){overTop=0;swallowGesture();go(0);setCover(1)}
 }
 // Change scene while the paper is still moving, but not while it is flying past.
 function followPaper(now){
@@ -325,6 +327,7 @@ function hideSecond(){$('.hl2').hidden=true;secondOn=false;document.body.classLi
 function toggleOriginal(force){
  const on=document.body.classList.toggle('xray',force)
  $('#expand').innerHTML=on?'Back to the reading':'Read the original'
+ if(on&&!idx)hideSecond()
  requestAnimationFrame(()=>{layoutPaper()})
 }
 
@@ -465,10 +468,13 @@ function refreshSpine(){
 function returnToSlide(mark){
  const paper=$('#paper'),lens=$('#lens')
  const full=paper.getBoundingClientRect(),start=mark.getBoundingClientRect()
+ // Coming from the cover the pane would still be opening; measure it at its final width.
+ document.body.style.transition='none'
  go(+mark.dataset.to,{fromPaper:true})
- if(reduce)return
  layoutPaper()
  const pane=paper.getBoundingClientRect(),end=mark.getBoundingClientRect()
+ document.body.style.transition=''
+ if(reduce)return
  const timing={duration:420,easing:'cubic-bezier(.22,.75,.25,1)'}
  // Hold the lens at its final size so resizing the frame doesn't relayout the PDF.
  const fixed={alignSelf:'flex-start',width:lens.clientWidth+'px',height:lens.clientHeight+'px',flex:'none',overflow:'visible',transformOrigin:'0 0'}
@@ -524,7 +530,7 @@ function go(j,{push=true,follow=true,fromPaper=false}={}){
  if(j){if(follow)aim(wasCover);else markPassage()}
  refreshSpine()
 }
-const next=()=>{if(idx===0&&coverGoal<1){setCover(coverGoal<.3?.45:1);return}go(idx+1)}
+const next=()=>{if(idx===0&&coverGoal<1&&!document.body.classList.contains('xray')){setCover(coverGoal<.3?.45:1);return}go(idx+1)}
 const prev=()=>{if(idx===0){setCover(coverGoal>.6?.45:0);return}if(idx===1){go(0);setCover(1);return}go(idx-1)}
 
 // ───────────────────────────── Tips, peeks, overlays
@@ -568,9 +574,216 @@ function glossary(){
  overlay('<h1>Definitions</h1><dl class="terms">'+Object.keys(definitions).sort((a,b)=>a.localeCompare(b,'en',{sensitivity:'base'})).map(k=>'<div><dt>'+k.split('|')[0]+'</dt><dd>'+citeResults(prose(definitions[k]))+'</dd></div>').join('')+'</dl>')
 }
 
+const resultsList=()=>'<p class="bintro">In the order of the paper, each followed by an explanation in plain language. Hover over a label for the printed statement; click it to find the statement on the paper.</p><ol class="reslist">'+[...results.values()].map(r=>'<li><div class="rhead">'+resultReference(r.id)+'<span class="mono">p.&nbsp;'+r.page+'</span></div>'+resultText(r.plain)+'</li>').join('')+'</ol>'
+
+// ───────────────────────────── Results as a graph
+// Arrows come from the edition: `uses` lists the results a proof or argument cites,
+// `terms` the definitions a statement is phrased in. Layout is computed here: results
+// go in rows below everything they use, and long arrows get their own lane through
+// each row they pass, so none runs behind an unrelated result.
+const order=new Map(edition.results.map((r,i)=>[r.id,i]))
+const bySource=(a,b)=>order.get(a)-order.get(b)
+const listed=(r,key)=>[...new Set(r[key]||[])].filter(id=>results.has(id)&&id!==r.id).sort(bySource)
+const uses=new Map(edition.results.map(r=>[r.id,listed(r,'uses')]))
+const terms=new Map(edition.results.map(r=>[r.id,listed(r,'terms')]))
+const citedBy=(id,map=uses)=>[...map.keys()].filter(k=>map.get(k).includes(id))
+const hasGraph=[...uses.values()].some(u=>u.length)
+const NODE_W=118,NODE_H=54,LANE=10
+let planned=null
+function planGraph(){
+ if(planned)return planned
+ const linked=[...results.keys()].filter(id=>uses.get(id).length||citedBy(id).length)
+ // Definitions nobody's proof cites sit in a row of their own above the rest.
+ const defs=[...results.keys()].filter(id=>!linked.includes(id)&&citedBy(id,terms).some(k=>linked.includes(k)))
+ const rank=new Map(),open=new Set()
+ const depth=id=>{
+  if(rank.has(id))return rank.get(id)
+  open.add(id)
+  const d=Math.max(-1,...uses.get(id).filter(k=>!open.has(k)).map(depth))+1
+  open.delete(id);rank.set(id,d);return d
+ }
+ linked.forEach(depth)
+ // Starting points move down to just above the first result that needs them.
+ for(const id of linked)if(!uses.get(id).length)rank.set(id,Math.max(0,Math.min(...citedBy(id).map(k=>rank.get(k)))-1))
+ const rows=Array.from({length:Math.max(...rank.values())+1},()=>[]),joins=[],edges=[]
+ const add=(id,row)=>{const n={id,row,w:id?NODE_W:LANE,up:[],down:[],x:0,at:0};rows[row].push(n);return n}
+ const nodes=new Map(linked.map(id=>[id,add(id,rank.get(id))]))
+ for(const to of linked)for(const from of uses.get(to)){
+  const a=nodes.get(from),b=nodes.get(to);if(a.row>=b.row)continue
+  const path=[a];for(let r=a.row+1;r<b.row;r++)path.push(add(null,r));path.push(b)
+  for(let i=1;i<path.length;i++){
+   const p=path[i-1],q=path[i],weight=(p.id?1:2)*(q.id?1:2)
+   p.down.push([q,weight]);q.up.push([p,weight]);joins.push([p,q])
+  }
+  edges.push({from,to,path})
+ }
+ const number=()=>rows.forEach(r=>r.forEach((n,i)=>n.at=i))
+ const between=rows.map((_,r)=>joins.filter(([p])=>p.row===r))
+ const crossings=()=>{
+  let c=0
+  for(const js of between)for(let i=0;i<js.length;i++)for(let k=0;k<i;k++)if((js[i][0].at-js[k][0].at)*(js[i][1].at-js[k][1].at)<0)c++
+  return c
+ }
+ // Sort each row by the average place of its neighbours, sweeping down and up from several starts.
+ let best=null,least=Infinity,seed=1
+ const random=()=>(seed=seed*16807%2147483647)/2147483647
+ const keep=()=>{const c=crossings();if(c<least){least=c;best=rows.map(r=>[...r])}}
+ for(let start=0;start<12&&least;start++){
+  if(start)rows.forEach(r=>{for(const n of r)n.key=random();r.sort((a,b)=>a.key-b.key)})
+  number();keep()
+  for(let sweep=0;sweep<14;sweep++){
+   for(const row of sweep%2?[...rows].reverse():rows){
+    for(const n of row){const near=sweep%2?n.down:n.up;n.key=near.length?near.reduce((s,[m])=>s+(m.at+.5)/rows[m.row].length,0)/near.length:(n.at+.5)/row.length}
+    row.sort((a,b)=>a.key-b.key||a.at-b.at);row.forEach((n,i)=>n.at=i)
+   }
+   keep()
+  }
+  // Then swap neighbours wherever that removes a crossing.
+  for(let better=true;better;){
+   better=false
+   for(const row of rows)for(let i=1;i<row.length;i++){
+    const before=crossings();[row[i-1],row[i]]=[row[i],row[i-1]];row[i-1].at=i-1;row[i].at=i
+    if(crossings()<before)better=true
+    else{[row[i-1],row[i]]=[row[i],row[i-1]];row[i-1].at=i-1;row[i].at=i}
+   }
+  }
+  keep()
+ }
+ best.forEach((r,i)=>rows[i]=r);number()
+ // Pull every item toward its neighbours while the row keeps its order and spacing.
+ const settle=(row,want)=>{
+  const offset=[0];for(let i=1;i<row.length;i++)offset[i]=offset[i-1]+(row[i-1].w+row[i].w)/2+12
+  const blocks=[]
+  row.forEach((n,i)=>{
+   let block={sum:want(n)-offset[i],size:1}
+   while(blocks.length&&blocks.at(-1).sum/blocks.at(-1).size>block.sum/block.size){const b=blocks.pop();block={sum:b.sum+block.sum,size:b.size+block.size}}
+   blocks.push(block)
+  })
+  let i=0;for(const b of blocks)for(let k=0;k<b.size;k++,i++)row[i].x=b.sum/b.size+offset[i]
+ }
+ rows.forEach(r=>settle(r,()=>0))
+ for(let pass=0;pass<80;pass++)for(const row of pass%2?[...rows].reverse():rows)settle(row,n=>{
+  const near=[...n.up,...n.down],total=near.reduce((s,[,w])=>s+w,0)
+  return total?near.reduce((s,[m,w])=>s+m.x*w,0)/total:n.x
+ })
+ if(defs.length){
+  const top=defs.map(id=>({id,w:NODE_W,want:(k=>k.reduce((s,n)=>s+n.x,0)/k.length)(citedBy(id,terms).filter(k=>nodes.has(k)).map(k=>nodes.get(k)))})).sort((a,b)=>a.want-b.want)
+  settle(top,n=>n.want);rows.unshift(top);for(const n of top)nodes.set(n.id,n)
+  rows.forEach((r,i)=>r.forEach(n=>n.row=i))
+ }
+ const all=rows.flat(),left=Math.min(...all.map(n=>n.x-n.w/2)),right=Math.max(...all.map(n=>n.x+n.w/2))
+ for(const n of all)n.x-=left
+ return planned={rows,nodes,edges,width:right-left}
+}
+function graphView(){
+ const {rows,width}=planGraph()
+ return '<div class="graph"><div class="gscroll"><div class="gfield" style="min-width:'+Math.ceil(NODE_W+(width-NODE_W)*.95)+'px"><svg aria-hidden="true"></svg>'+
+  rows.flat().filter(n=>n.id).map(({id})=>{
+   const r=results.get(id),kind=/^theorem/i.test(r.label)?' k-theorem':/^(definition|assumption|notation)/i.test(r.label)?' k-definition':''
+   return '<button type="button" class="gnode'+kind+'" data-node="'+id+'" aria-pressed="false"><b>'+r.label+'</b>'+(r.name?'<span>'+prose(r.name)+'</span>':'')+'</button>'
+  }).join('')+'</div></div><aside class="gcard" aria-live="polite" hidden></aside></div>'
+}
+function wireGraph(root){
+ const {rows,nodes,edges,width}=planGraph()
+ const field=root.querySelector('.gfield'),svg=field.querySelector('svg'),card=root.querySelector('.gcard')
+ const boxes=new Map($$('.gnode',field).map(el=>[el.dataset.node,el]))
+ const phrases=[...nodes.keys()].flatMap(to=>terms.get(to).filter(from=>nodes.has(from)&&nodes.get(from).row<nodes.get(to).row).map(from=>({from,to,path:[nodes.get(from),nodes.get(to)]})))
+ const links=[...edges.map(e=>({...e,kind:'proof'})),...phrases.map(e=>({...e,kind:'phrase'}))]
+ for(const link of links){
+  link.g=document.createElementNS('http://www.w3.org/2000/svg','g')
+  link.g.setAttribute('class','glink '+link.kind);link.g.innerHTML='<path/><path class="head"/>'
+  svg.append(link.g)
+ }
+ function draw(){
+  if(!field.isConnected||!field.offsetWidth)return
+  const pitch=Math.max(96,Math.min(124,(innerHeight*.68-NODE_H)/Math.max(1,rows.length-1)))
+  // Spread into spare width, but never so far that arrows turn into long horizontals.
+  // A slight squeeze is better than a scrollbar.
+  const spread=Math.min(1.35,Math.max(.95,(field.offsetWidth-NODE_W)/Math.max(1,width-NODE_W)))
+  const X=n=>NODE_W/2+(n.x-NODE_W/2)*spread,Y=n=>n.row*pitch
+  field.style.height=(rows.length-1)*pitch+NODE_H+'px'
+  for(const [id,el] of boxes){const n=nodes.get(id);el.style.left=X(n)-NODE_W/2+'px';el.style.top=Y(n)+'px'}
+  for(const {path,g} of links){
+   let x=X(path[0]),y=Y(path[0])+NODE_H,d=`M${x},${y}`
+   path.slice(1).forEach((n,i)=>{
+    const end=i===path.length-2,x2=X(n),y2=Y(n)-(end?2:0),k=(y2-y)/2
+    d+=`C${x},${y+k} ${x2},${y2-k} ${x2},${y2}`;x=x2;y=y2
+    if(!end){y+=NODE_H;d+=`V${y}`}
+   })
+   g.children[0].setAttribute('d',d);g.children[1].setAttribute('d',`M${x-3.5},${y-6}L${x},${y}L${x+3.5},${y-6}`)
+  }
+ }
+ const reach=(id,step)=>{
+  const found=new Set(),todo=[id]
+  while(todo.length)for(const k of step(todo.pop()))if(!found.has(k)){found.add(k);todo.push(k)}
+  return found
+ }
+ let chosen=null
+ function light(id){
+  field.classList.toggle('lit',!!id)
+  const below=id?reach(id,k=>uses.get(k)):new Set(),above=id?reach(id,k=>citedBy(k)):new Set()
+  const near=new Set(id?[...terms.get(id),...citedBy(id,terms)]:[])
+  for(const [k,el] of boxes)for(const [name,on] of [['self',k===id],['below',below.has(k)],['above',above.has(k)],['near',near.has(k)]])el.classList.toggle(name,on)
+  for(const {from,to,kind,g} of links){
+   g.classList.toggle('below',kind==='proof'&&below.has(from)&&(to===id||below.has(to)))
+   g.classList.toggle('above',kind==='proof'&&above.has(to)&&(from===id||above.has(from)))
+   g.classList.toggle('on',kind==='phrase'&&(from===id||to===id))
+  }
+ }
+ const row=(name,ids)=>ids.length?'<dt>'+name+'</dt><dd>'+ids.map(k=>boxes.has(k)?'<button type="button" class="gjump" data-node="'+k+'">'+results.get(k).label+'</button>':resultReference(k)).join('')+'</dd>':''
+ function choose(id){
+  chosen=id
+  for(const [k,el] of boxes)el.setAttribute('aria-pressed',String(k===id))
+  light(id);card.hidden=!id
+  if(!id)return
+  const r=results.get(id)
+  card.innerHTML='<div class="rhead">'+resultReference(id)+'<span class="mono">p.&nbsp;'+r.page+'</span></div>'+resultText(r.plain)+
+   '<dl>'+row('Rests on',uses.get(id))+row('Used for',citedBy(id))+row('Stated in terms of',terms.get(id))+row('Used in the statements of',citedBy(id,terms))+'</dl>'
+ }
+ for(const [id,el] of boxes){
+  el.onpointerenter=e=>{if(e.pointerType!=='touch')light(id)}
+  el.onpointerleave=el.onblur=()=>light(chosen)
+  el.onfocus=()=>{if(el.matches(':focus-visible'))light(id)}
+ }
+ root.onclick=e=>{
+  const b=e.target.closest('[data-node]')
+  if(b){
+   const id=b.dataset.node,jump=b.matches('.gjump')
+   choose(!jump&&id===chosen?null:id)
+   if(jump){boxes.get(id).focus({preventScroll:true});boxes.get(id).scrollIntoView({block:'nearest',inline:'center',behavior:reduce?'auto':'smooth'})}
+  }else if(e.target.closest('.gscroll'))choose(null)
+ }
+ draw();new ResizeObserver(draw).observe(field.parentElement)
+}
+
+// The results as a list or, when the edition records dependencies, as a graph.
+let resultsMode='list'
 function resultsOverlay(){
- if(!results.size)return overlay('<h1>Results</h1><p>See the outline for the argument.</p>')
- overlay('<h1>Results</h1><p class="bintro">In the order of the paper, each followed by an explanation in plain language. Hover over a label for the printed statement; click it to find the statement on the paper.</p><ol class="reslist">'+[...results.values()].map(r=>'<li><div class="rhead">'+resultReference(r.id)+'<span class="mono">p.&nbsp;'+r.page+'</span></div>'+resultText(r.plain)+'</li>').join('')+'</ol>')
+ if(!results.size)return overlay('<h1>Results</h1><p>This reading lists no separate results.</p>')
+ if(!hasGraph)return overlay('<h1>Results</h1>'+resultsList())
+ overlay('<div class="reshead"><h1>Results</h1><div class="views" role="group" aria-label="View"><button type="button" data-view="list">List</button><button type="button" data-view="graph">Graph</button></div></div><div class="resbody"></div>')
+ const body=$('#sheet .resbody'),tabs=$$('#sheet [data-view]')
+ const fill=mode=>{
+  body.onclick=null
+  body.innerHTML=mode==='graph'?graphView():resultsList()
+  if(mode==='graph')wireGraph(body)
+ }
+ const mark=()=>tabs.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===resultsMode)))
+ // One view fades out before the other fades in; a quick second click just changes what comes next.
+ let shown=resultsMode,leaving=null
+ const show=mode=>{
+  resultsMode=mode;mark();hidePeek()
+  if(leaving||mode===shown)return
+  if(reduce)return fill(shown=mode)
+  leaving=body.animate({opacity:0},{duration:160,easing:'ease-in',fill:'forwards'})
+  leaving.onfinish=()=>{
+   if(resultsMode!==shown){fill(shown=resultsMode);$('#overlay').scrollTop=0}
+   leaving.cancel();leaving=null
+   body.animate({opacity:[0,1]},{duration:340,easing:'ease-out'})
+  }
+ }
+ tabs.forEach(b=>b.onclick=()=>show(b.dataset.view))
+ mark();fill(shown)
 }
 
 function bibliographyOverlay(id){
@@ -633,7 +846,7 @@ function boot(){
  let touchY=null
  $('#stage').addEventListener('touchstart',e=>{if(!idx)touchY=e.touches[0].clientY},{passive:true})
  $('#stage').addEventListener('touchmove',e=>{if(idx||touchY==null)return;const y=e.touches[0].clientY;setCover(coverGoal+(touchY-y)/500);touchY=y},{passive:true})
- $('#b-outline').onclick=outline;$('#b-terms').onclick=glossary;$('#b-results').onclick=resultsOverlay;$('#b-refs').onclick=()=>bibliographyOverlay();$('#b-original').onclick=()=>{if(idx)toggleOriginal()}
+ $('#b-terms').onclick=glossary;$('#b-results').onclick=resultsOverlay;$('#b-refs').onclick=()=>bibliographyOverlay();$('#b-original').onclick=()=>toggleOriginal()
  addEventListener('keydown',e=>{
   if(e.metaKey||e.ctrlKey||e.altKey||e.target.matches('input,textarea'))return
   const k=e.key
@@ -641,7 +854,7 @@ function boot(){
   if(k==='Escape'){if(document.body.classList.contains('xray'))toggleOriginal(false);else{hidePeek();clearTip();hideSecond();aim()}return}
   if(['ArrowRight','ArrowDown','PageDown',' '].includes(k)){if(k===' '&&e.target.matches('button'))return;e.preventDefault();next()}
   else if(['ArrowLeft','ArrowUp','PageUp'].includes(k)){e.preventDefault();prev()}
-  else if(k==='o'||k==='O'){if(idx)toggleOriginal()}
+  else if(k==='o'||k==='O')toggleOriginal()
   else if(k==='g'||k==='m')outline()
   else if(k==='d')glossary()
   else if(k==='t')resultsOverlay()

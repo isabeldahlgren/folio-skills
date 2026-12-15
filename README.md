@@ -55,6 +55,8 @@ The result is a new folder. Open `folio.html` inside it in a browser. It works o
 
 Choose **Original** to read the paper full screen. Click an orange highlight to return to the matching scene. The paper slides back into place, keeping that passage in view.
 
+In **Results**, switch from **List** to **Graph** to see which results each proof cites. Papers whose results do not build on one another have only the list.
+
 Read every scene against the paper before you share it. The assistant can make mistakes in formulas, hypotheses and examples.
 
 If you keep several folios beside a shared `index.html`, ask for a back arrow to add a link to that page.

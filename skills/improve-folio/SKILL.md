@@ -9,11 +9,17 @@ A folio sets the printed paper on the left and a sequence of scenes on the right
 
 ## What you may change
 
-Scene text and figures only: `edition.js` (cover question, context and answer; scene titles, intro, formula, answer, takeaway) and `figures.js`. Leave `folio.css`, `folio.js` and `folio.html` alone, and with them the fonts, top bar, progress bar, layout and transitions. Keep the reader’s design intact.
+Scene text, figures and the links between results: `edition.js` (cover question, context and answer; scene titles, intro, formula, answer, takeaway; `name`, `uses` and `terms` of the results) and `figures.js`. Apart from the reader update below, leave `folio.css`, `folio.js` and `folio.html` alone, and with them the fonts, top bar, progress bar, layout and transitions. Keep the reader’s design intact.
 
 Scene count, order, keys and group names show up in the progress bar, so keep them. Keep page anchors (`page`, `from`, `to`), result ids and the bibliography too, unless one is wrong.
 
 Older folios split the content differently, for example `folio-reading.js` and `folio-figures.js`. Read `folio.html` for the script list and work out which files hold content. If several folios exist, choose the one the user names; otherwise use the most recent and say which.
+
+### Update an older reader first
+
+The current reader has a graph view in Results, no Outline in the menu, and an Original button that also works from the cover. A folio whose `folio.js` does not contain `planGraph` predates this. If it has an `edition.js`, copy `folio.js` and `folio.css` from the `assets` folder of the create-folio skill, installed next to this one, and delete the `b-outline` button from `folio.html`. Keep everything else in `folio.html`, including a back arrow. First compare the folio's two files with the bundled ones. If it has changes of its own, carry the three features over by hand instead of overwriting them. Do the same for folios that split the content differently, unless they already have a results graph. If create-folio is not installed, skip this and say so.
+
+Do this before copying the baseline, so that the check script compares against the updated reader.
 
 ## 1. Read before writing
 
@@ -46,6 +52,10 @@ Text mechanics, which are easy to get wrong:
 - Keep each paragraph or display on one source line. Keep citations such as `[24, 27]` and exact result labels such as `Lemma 4`, since the reader turns them into links.
 - In `theorem` layout the figure comes before the text, and in `stack` layout it comes between intro and answer. Word any reference to it accordingly.
 - `edition.js` is `const edition = {JSON};`. Edit it with a short Node script that loads the object, assigns the changed fields and writes it back with two-space indentation, so the diff shows only what you changed. Check first that an unedited round trip reproduces the file.
+
+### Link the results
+
+The graph in Results draws an arrow from each result to every result whose proof cites it. In `edition.js`, `uses` lists the ids a result's proof cites, `terms` the definitions its statement is phrased in, and `name` is a label of at most 28 characters. Add them if they are missing, and check them against the paper if they are there. Read each proof on the rendered page, since text extraction drops citations near displays. List direct citations only, and add no arrow that the paper does not support. Uses may not be circular. If a proof goes through a lemma missing from the results, add that lemma with its page and position; the check script will report the new id as a change, which is expected. Leave `uses` out when the paper never derives one result from another.
 
 ## 3. Choose a few figures
 
@@ -83,6 +93,8 @@ node "$S/scripts/check.mjs" /abs/path/to/folio-dir "$SCRATCH/shots" --baseline "
 ```
 
 Run it from the directory where `playwright-core` is installed. It uses a cached Playwright Chromium or Google Chrome. Add `--size 390x844` for a phone, `--size 1280x720` for a small laptop, `--reduced` for reduced motion, `--scenes 2,5` for some scenes, and `--frames 500,2000,5000` to capture animations part way through. Screenshots are taken 1.2 seconds after a scene opens, so an animated figure may look unfinished; use `--frames` to see where it rests. A full run takes a minute or two, so allow a longer command timeout.
+
+Open Results by hand, switch to the graph, select a few results and compare the arrows with the proofs. The script does not cover this panel.
 
 Then look at every contact sheet. The script cannot see a label sitting on a line, an arrow running into the text, or a figure that says nothing. Reread the text once as a newcomer, and ask of each figure whether the scene would be worse without it. Remove it if not.
 
