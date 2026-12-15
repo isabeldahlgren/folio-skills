@@ -1,9 +1,9 @@
 ---
-name: folio-polish
-description: Substantially improve an existing Folio (the interactive paper reader with folio.html, edition.js and figures.js, as made by paper-to-folio) without changing the site around it. Rewrites the scenes to be clearer and more intuitive, sets worked examples as displayed mathematics, corrects errors against the paper, and keeps only a few quiet, purposeful figures or animations. Use whenever the user wants a folio, folio edition or its slides, scenes, text, figures or animations made better, clearer, more instructive, more intuitive, less cluttered or less distracting, even if they only say "improve the folio" or "fix the slides of this paper". Not for creating a folio from a paper; that is paper-to-folio.
+name: improve-folio
+description: Substantially improve an existing Folio (the interactive paper reader with folio.html, edition.js and figures.js, as made by create-folio) without changing the site around it. Rewrites the scenes to be clearer and more intuitive, sets worked examples as displayed mathematics, corrects errors against the paper, and keeps only a few quiet, purposeful figures or animations. Use whenever the user wants a folio, folio edition or its slides, scenes, text, figures or animations made better, clearer, more instructive, more intuitive, less cluttered or less distracting, even if they only say "improve the folio" or "fix the slides of this paper". Not for creating a folio from a paper; that is create-folio.
 ---
 
-# Folio polish
+# Improve Folio
 
 A folio sets the printed paper on the left and a sequence of scenes on the right. Your job is the scenes. The finished folio should read as if a good mathematician were explaining the paper at a blackboard: a small example first, the decisive calculation in full view, then what it means. The mathematics carries the page. Pictures and motion support it in a few places.
 
@@ -75,7 +75,7 @@ Build figures as inline SVG inside `.figure`, with the existing canvas hidden. A
 `scripts/check.mjs` opens every scene in Chromium, saves screenshots and contact sheets, and reports script errors, TeX errors, clipped formulas and scenes that scroll. With a baseline it also reports any change to the site files, scene order, anchors, results or references.
 
 ```sh
-S="$HOME/.claude/skills/folio-polish"  # Adjust for other installations
+S="$HOME/.claude/skills/improve-folio"  # Adjust for other installations
 mkdir -p "$SCRATCH/pw" && cd "$SCRATCH/pw" && npm init -y >/dev/null && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm i playwright-core
 node "$S/scripts/check.mjs" /abs/path/to/folio-dir "$SCRATCH/shots" --baseline "$SCRATCH/orig"
 ```

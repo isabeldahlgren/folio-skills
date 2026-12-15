@@ -1,9 +1,9 @@
 ---
-name: paper-to-folio
+name: create-folio
 description: Convert a research paper, PDF, manuscript or arXiv link into an interactive Folio reading with the original typography, synchronized source passages, results, definitions and references. Use for requests to make a Folio or a guided interactive paper reader.
 ---
 
-# Paper to Folio
+# Create Folio
 
 Create a complete local edition. Use the bundled reader, fonts, KaTeX and stylesheet unchanged for the layout. Keep the cover, header order, split view, vermilion thread, overlays, keyboard navigation and grouped progress bar. The original paper and earlier editions stay intact.
 
