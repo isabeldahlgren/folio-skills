@@ -416,10 +416,10 @@ function showPeek(el){
  place(el,box,true)
 }
 function hidePeek(){peekFor=null;$('#peek').hidden=true}
-function overlay(html){$('#sheet').innerHTML=html;$('#overlay').hidden=false;$('#overlay').scrollTop=0;clearTip();hidePeek()}
+function overlay(html){$('#sheet').innerHTML='<button class="close-panel" type="button" onclick="closeOverlay()">Close</button>'+html;$('#overlay').hidden=false;$('#overlay').scrollTop=0;clearTip();hidePeek()}
 function closeOverlay(){$('#overlay').hidden=true}
 function outline(){
- let html='<button class="x mono" onclick="closeOverlay()">close · esc</button><h1>Contents</h1><div class="toc">'
+ let html='<h1>Contents</h1><div class="toc">'
  groups.forEach(([start,name],g)=>{
   const end=groups[g+1]?.[0]??chapters.length
   html+='<section><h3 class="sc">'+name+'</h3>'
@@ -429,17 +429,17 @@ function outline(){
  overlay(html+'</div>')
 }
 function glossary(){
- overlay('<button class="x mono" onclick="closeOverlay()">close · esc</button><h1>Definitions</h1><dl class="terms">'+Object.keys(definitions).sort((a,b)=>a.localeCompare(b,'en',{sensitivity:'base'})).map(k=>'<div><dt>'+k.split('|')[0]+'</dt><dd>'+citeResults(prose(definitions[k]))+'</dd></div>').join('')+'</dl>')
+ overlay('<h1>Definitions</h1><dl class="terms">'+Object.keys(definitions).sort((a,b)=>a.localeCompare(b,'en',{sensitivity:'base'})).map(k=>'<div><dt>'+k.split('|')[0]+'</dt><dd>'+citeResults(prose(definitions[k]))+'</dd></div>').join('')+'</dl>')
 }
 
 function resultsOverlay(){
- if(!results.size)return overlay('<button class="x mono" onclick="closeOverlay()">close · esc</button><h1>Results</h1><p>See the outline for the argument.</p>')
- overlay('<button class="x mono" onclick="closeOverlay()">close · esc</button><h1>Results</h1><p class="bintro">In the order of the paper, each followed by an explanation in plain language. Hover over a label for the printed statement; click it to find the statement on the paper.</p><ol class="reslist">'+[...results.values()].map(r=>'<li><div class="rhead">'+resultReference(r.id)+'<span class="mono">p.&nbsp;'+r.page+'</span></div>'+resultText(r.plain)+'</li>').join('')+'</ol>')
+ if(!results.size)return overlay('<h1>Results</h1><p>See the outline for the argument.</p>')
+ overlay('<h1>Results</h1><p class="bintro">In the order of the paper, each followed by an explanation in plain language. Hover over a label for the printed statement; click it to find the statement on the paper.</p><ol class="reslist">'+[...results.values()].map(r=>'<li><div class="rhead">'+resultReference(r.id)+'<span class="mono">p.&nbsp;'+r.page+'</span></div>'+resultText(r.plain)+'</li>').join('')+'</ol>')
 }
 
 function bibliographyOverlay(id){
- if(bibliography.length===1)return overlay('<button class="x mono" onclick="closeOverlay()">close · esc</button><h1>References</h1><p>This paper has no bibliography.</p>')
- overlay('<button class="x mono" onclick="closeOverlay()">close · esc</button><h1>References</h1><p class="bintro">Each entry notes the role the work plays in the argument.</p><ol class="biblist">'+bibliography.slice(1).map((b,i)=>'<li id="bib-'+(i+1)+'" class="'+(i+1===+id?'here':'')+'">'+bibCard(i+1)+'<div class="blinks mono">'+bibLinks(i+1)+'</div></li>').join('')+'</ol>')
+ if(bibliography.length===1)return overlay('<h1>References</h1><p>This paper has no bibliography.</p>')
+ overlay('<h1>References</h1><p class="bintro">Each entry notes the role the work plays in the argument.</p><ol class="biblist">'+bibliography.slice(1).map((b,i)=>'<li id="bib-'+(i+1)+'" class="'+(i+1===+id?'here':'')+'">'+bibCard(i+1)+'<div class="blinks mono">'+bibLinks(i+1)+'</div></li>').join('')+'</ol>')
  if(id)requestAnimationFrame(()=>$('#bib-'+id)?.scrollIntoView({block:'center'}))
 }
 function tipBib(el){const id=+el.dataset.bib,b=bibliography[id];$('#tip').innerHTML='<b>['+id+']</b><div class="tbib">'+bibText(id)+'</div>'+(b.role?'<div class="trole">'+citeResults(prose(b.role))+'</div>':'')+'<div class="tfoot mono">click for all references</div>';place(el,$('#tip'))}
@@ -499,8 +499,8 @@ function boot(){
  addEventListener('keydown',e=>{
   if(e.metaKey||e.ctrlKey||e.altKey||e.target.matches('input,textarea'))return
   const k=e.key
-  if(k==='Escape'){if(!$('#overlay').hidden)closeOverlay();else if(document.body.classList.contains('xray'))toggleOriginal(false);else{hidePeek();clearTip();hideSecond();aim()}return}
   if(!$('#overlay').hidden)return
+  if(k==='Escape'){if(document.body.classList.contains('xray'))toggleOriginal(false);else{hidePeek();clearTip();hideSecond();aim()}return}
   if(['ArrowRight','ArrowDown','PageDown',' '].includes(k)){if(k===' '&&e.target.matches('button'))return;e.preventDefault();next()}
   else if(['ArrowLeft','ArrowUp','PageUp'].includes(k)){e.preventDefault();prev()}
   else if(k==='o'||k==='O'){if(idx)toggleOriginal()}

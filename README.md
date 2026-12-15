@@ -33,6 +33,14 @@ cp -R folio-skills/skills/paper-to-folio folio-skills/skills/folio-polish ~/.age
 
 Then [install uv](https://docs.astral.sh/uv/getting-started/installation/), which paper-to-folio uses to run its build script.
 
+## Update
+
+Pull the latest version, then repeat the `cp` command for Claude Code or Codex. This overwrites any changes you have made to the installed skills.
+
+```sh
+git -C folio-skills pull
+```
+
 ## Make a folio
 
 Open the folder containing your paper in Claude Code or Codex and ask:
