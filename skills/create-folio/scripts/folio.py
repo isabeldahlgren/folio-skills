@@ -39,6 +39,15 @@ def validate(d):
     c = d["cover"]
     fields(c, "title authors source question context answer")
     box(c)
+    def citations(text):
+        for line in re.split(r"\$[^$]*\$", text)[::2]:
+            for group in re.findall(r"\[(\d+(?:,\s*\d+)*)(?:,\s*[^\d\]][^\]]*)?\]", line):
+                require(all(1<=int(i)<=len(d["references"]) for i in group.split(",")), "Unknown citation "+group)
+    if "story" in c:
+        require(isinstance(c["story"], list) and len(c["story"])==3, "The cover story has exactly three stages")
+        for stage in c["story"]:
+            fields(stage, "title text")
+            citations(stage["text"])
     scenes = d["scenes"]
     require(scenes, "Add at least one scene")
     starts = [i for i, name in d["groups"]]
@@ -77,9 +86,16 @@ def validate(d):
         if "result" in s:
             require(s["result"] in ids, "Unknown result "+s["result"])
             fields(next(r for r in d["results"] if r["id"]==s["result"]), "formal")
-        for line in re.split(r"\$[^$]*\$",s["intro"]+" "+s["answer"])[::2]:
-            for group in re.findall(r"\[(\d+(?:,\s*\d+)*)(?:,\s*[^\d\]][^\]]*)?\]",line):
-                require(all(1<=int(i)<=len(d["references"]) for i in group.split(",")), "Unknown citation "+group)
+        citations(s["intro"]+" "+s["answer"])
+        if "aside" in s:
+            a = s["aside"]
+            fields(a, "after ask body")
+            found = [t for t in (s["intro"], s["answer"]) if a["after"] in t]
+            require(len(found)==1 and found[0].count(a["after"])==1,
+                    f"The words in `after` must occur once in the intro or answer of scene {s['key']}")
+            require(found[0][:found[0].index(a["after"])+len(a["after"])].count("$")%2==0,
+                    f"The aside of scene {s['key']} would open inside a formula")
+            citations(a["body"])
     for p,x,y,w,h,i in d.get("links",[]):
         require(1<=i<=len(d["references"]) and 0<p<len(d["heights"]) and
                 x>=0 and y>=0 and w>0 and h>0 and x+w<=612.1 and y+h<=d["heights"][p]+.1,"Invalid printed citation")

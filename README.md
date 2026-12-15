@@ -3,7 +3,7 @@
 A folio sets a paper beside a sequence of short scenes that explain it. Each scene points to the passage it comes from. This repository holds two skills:
 
 - [create-folio](skills/create-folio/SKILL.md) makes a folio from a PDF, a manuscript or an arXiv link. For Claude Code and Codex.
-- [improve-folio](skills/improve-folio/SKILL.md) improves an existing folio. It checks the explanation against the paper, works through small examples and leaves the layout alone. For Claude Code.
+- [improve-folio](skills/improve-folio/SKILL.md) improves an existing folio. It checks the explanation against the paper, works through small examples, writes the opening page and leaves the rest of the layout alone. For Claude Code.
 
 ## Install
 
@@ -53,7 +53,9 @@ Open the folder containing your paper in Claude Code or Codex and ask:
 
 The result is a new folder. Open `folio.html` inside it in a browser. It works offline, as long as the folder stays together.
 
-Choose **Original** to read the paper full screen. Click an orange highlight to return to the matching scene. The paper slides back into place, keeping that passage in view.
+The opening page tells the paper in three short stages, close to its abstract, beside a figure that changes as you scroll. If you only want the gist, stop there. Some scenes offer a question or a toy example that opens in place.
+
+Choose **Original** to read the paper full screen, and **Back** or Escape to return. You can also click an orange highlight to return to the matching scene. The paper slides back into place, keeping that passage in view.
 
 In **Results**, switch from **List** to **Graph** to see which results each proof cites. Papers whose results do not build on one another have only the list.
 

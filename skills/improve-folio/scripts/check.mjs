@@ -53,6 +53,7 @@ mkdirSync(out,{recursive:true})
 await open(1)
 const total=await page.evaluate(()=>document.querySelectorAll('#stage .scene').length)
 const list=opt.scenes?opt.scenes.split(',').map(Number):[...Array(total)].map((_,i)=>i+1)
+let asked=0
 const times=(opt.frames||'1200').split(',').map(Number).sort((a,b)=>a-b),shots=[]
 for(const n of list){
  await open(n);let before=0
@@ -69,8 +70,43 @@ for(const n of list){
  if(r.tex)problem(`scene ${n}: ${r.tex} TeX errors`)
  if(r.clipped)problem(`scene ${n}: a displayed formula runs past the edge`)
  if(r.bad)problem(`scene ${n}: NaN or undefined in a drawing`)
+ // The stages of the prelude, with the text measured against what surrounds it.
+ if(n===1&&await page.evaluate(()=>!!document.querySelector('.story')))for(let stage=1;stage<=3;stage++){
+  if(stage>1){
+   await page.keyboard.press('ArrowRight');await page.waitForTimeout(1600)
+   const name=`01-stage${stage}.png`;await page.screenshot({path:path.join(out,name)});shots.push(name)
+  }
+  const gap=await page.evaluate(()=>{
+   const box=q=>document.querySelector(q)?.getBoundingClientRect(),on=document.querySelector('.story .on'),range=document.createRange();range.selectNodeContents(on)
+   const output=box('.output'),below=output?.height?output.top:box('.instruction').top
+   return [on.getBoundingClientRect().top-box('.authors').bottom,below-range.getBoundingClientRect().bottom]
+  })
+  if(gap[0]<14)problem(`prelude, stage ${stage}: the text touches the authors`)
+  if(gap[1]<-1)problem(`prelude, stage ${stage}: the text runs ${Math.round(-gap[1])}px into what is below it`)
+ }
+ // A question that opens in place.
+ for(const ask of await page.$$('.scene:not([hidden]) .ask')){
+  await ask.click();await page.waitForTimeout(1100);asked++
+  const a=await ask.evaluate(q=>{const b=document.getElementById(q.getAttribute('aria-controls')),r=b.getBoundingClientRect(),s=document.querySelector('#stage').getBoundingClientRect(),t=b.firstElementChild;return {shown:r.height>10&&r.top<s.bottom&&r.bottom>s.top,wide:t.scrollWidth>t.clientWidth+2}})
+  if(!a.shown)problem(`scene ${n}: the question does not open`)
+  if(a.wide)problem(`scene ${n}: the answer to the question runs past the edge`)
+  const name=String(n).padStart(2,'0')+'-open.png';await page.screenshot({path:path.join(out,name)});if(!shots.includes(name))shots.push(name)
+ }
  console.log(`scene ${String(n).padStart(2)}  ${r.figure?'figure':'text  '}${r.scroll>0?`  scrolls by ${r.scroll}px`:''}`)
 }
+
+// ── Questions and the original view
+const planned=await page.evaluate(()=>typeof edition==='undefined'?0:edition.scenes.filter(s=>s.aside).length)
+if(!opt.scenes&&asked<planned)problem(`${planned-asked} questions never appear; check their \`after\``)
+if(!opt.scenes&&asked>Math.max(3,Math.ceil((total-1)*.4)))problem(`${asked} questions in ${total-1} scenes is too many; keep the best third`)
+await open(Math.min(2,total));await page.waitForTimeout(700)
+if(await page.evaluate(()=>!!document.querySelector('#leave')))for(const way of ['Back','Escape']){
+ await page.click('#b-original');await page.waitForTimeout(800)
+ if(await page.evaluate(()=>['#top','#spine'].some(q=>getComputedStyle(document.querySelector(q)).visibility!=='hidden')))problem('Original still shows the bars')
+ if(way==='Back')await page.click('#leave');else await page.keyboard.press('Escape')
+ await page.waitForTimeout(800)
+ if(await page.evaluate(()=>document.body.classList.contains('xray')))problem(way+' does not leave the original')
+}else console.log('Older reader: the Original view has no Back button. See “Update an older reader first”.')
 
 // ── Contact sheets, six screenshots each
 const sheetPage=await browser.newPage({viewport:{width:width>800?2000:1980,height:600}}),cols=width>800?2:6

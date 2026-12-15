@@ -28,7 +28,7 @@ If the user asks for a back arrow, append `--back-arrow` to the build command. T
 
 ## Write the reading
 
-- Open with the paper's question, what makes it hard, and the qualified answer. Choose a central equation, short observation or useful static figure for the cover.
+- Write the prelude as described below. A reader who stops there should know what the paper proves.
 - Reconstruct the argument in an order a reader can discover it. Group scenes into short named parts. Give each scene one job, a source location, a descriptive headline and a one-sentence takeaway. Explain what prompted the step, show the decisive evidence or calculation, then say what follows and why. Split long proofs at useful intermediate claims. Cover methods, assumptions, main results, limits and consequential appendices at the depth the paper warrants.
 - Follow the project’s writing guide when available. Define notation before use, recall distant definitions, use := for definitions and `\mathrm` for named functions. Preserve the source's meaning, numbering, hypotheses, units and uncertainty. Distinguish an illustrative example from reported evidence. Never promote an association to a causal claim.
 - Populate Results with precise statements and plain explanations in source order. For empirical or qualitative papers use actual findings with their scope and evidence. Keep unnumbered findings descriptive. Populate Definitions with the paper's meanings and useful aliases. Map symbols locally when their meaning changes.
@@ -44,14 +44,45 @@ The Results panel switches between a list and a graph. An arrow runs from a resu
 - If a proof goes through a lemma missing from Results, add that lemma, so that the chain has no gaps.
 - For papers without proofs, use arrows only where the paper explicitly derives one finding from another. If it never does, leave `uses` out and the panel stays a list.
 
+## Make the prelude
+
+The prelude is the gist of the paper and the invitation to read it. Put its text in `cover.story`, three stages that the reader scrolls through, and beside them one figure that changes with the stages.
+
+**Text.** Stay close to the real abstract: concrete, with the paper's own terms, formulas, hypotheses and theorem numbers. Two to five sentences a stage, the last at most eight lines at 1440×900.
+
+1. Title it with the paper's question. Say exactly what the figure shows, with its formula, and what the reader should notice.
+2. Name the one change or idea the paper turns on, and what it does to the picture.
+3. Title it with the answer. State the main theorem with its hypotheses, then the next result, then the idea of the proof in a sentence or two.
+
+If the figure shows a special case, make sure the text does not claim the main theorem covers it when another result does.
+
+**Figure.** Let the theorem happen in front of the reader instead of illustrating it. Find the smallest case of the paper that can be drawn honestly, in two or three dimensions, and ask what changes between the hypothesis failing and holding. Scrolling makes that change. Good sources are a space whose points are the paper's objects, a set that collapses or splits, or a quantity that stays fixed while everything else moves. Give it the room of a full page.
+
+- Compute everything from the actual formulas. A label such as “the same function” must be exactly true whenever it is shown, so test it on every frame of the motion and at points where it should fail.
+- Let the reader touch it if that invites a question they can answer by trying.
+- Rest on a complete picture at each stage, and work at once with reduced motion, on a phone and without a pointer.
+- If no such picture exists for this paper, set its central equation with `display`. That is better than decoration.
+
+Write the figure as `figuresByKey.cover` in `figures.js`. [One worked example](examples/prelude.js) shows the technique: a contour map of all two-weight networks whose solution curve closes up to a point. Learn from how it works, and draw something that belongs to your paper.
+
+## Offer a few questions
+
+An `aside` is a short question in the text that opens its answer in place. Use it for the step a careful reader would stop at, and above all for a toy example worked out with small numbers.
+
+- At most one in a scene, and in no more than about a third of the scenes. Most scenes should have none.
+- Ask what a curious reader would ask: “What goes wrong at degree four?”, “Can two small networks agree?”, “What does a wrong guess look like?”. Avoid “More details” or “Proof”.
+- Keep the answer to two to four sentences and at most one display. It must stand alone, since nobody has to open the others. Mark invented examples with `toy`.
+- The scene must read completely without it. Never hide a hypothesis or a needed step there.
+- Compute every number in a toy example with a script.
+
 ## Choose figures sparingly
 
-Default to text, including on the cover. Use motion only when the reader learns something specific by watching a quantity change, a construction unfold or an invariant persist. Identify the varying quantity and the inference first. If prose, a formula, a table or a still communicates it equally well, use that. Keep the argument understandable without motion. Avoid decorative loops and unrelated examples.
+Inside the scenes, default to text. Use motion only when the reader learns something specific by watching a quantity change, a construction unfold or an invariant persist. Identify the varying quantity and the inference first. If prose, a formula, a table or a still communicates it equally well, use that. Keep the argument understandable without motion. Avoid decorative loops and unrelated examples.
 
 ## Verify and deliver
 
 Keep the bundled scrolling and scene transitions. Scroll over each pane and reverse direction mid-glide. Check that the paper, passage highlight and red line move together, that the line points toward an offscreen passage, and that a long scene can scroll to its end. With reduced motion enabled, jumps should be immediate.
 
-Open **Original** and click the orange highlight. The paper should shrink back into its pane over 420 ms, keeping the passage in view beside its scene. Scroll to another passage and repeat. Check that dragging scrolls the paper and that reduced motion makes the return instant.
+Open **Original**. Only the paper and a small Back button should be visible, with no top or bottom bar. Check that Back and Escape both return to the reading. Open it again and click the orange highlight. The paper should shrink back into its pane over 420 ms, keeping the passage in view beside its scene. Scroll to another passage and repeat. Check that dragging scrolls the paper and that reduced motion makes the return instant.
 
-Open the new folder’s `folio.html` in a browser. Check the cover sequence, each scene and highlighted passage, spine, back navigation, Results previews and jumps, Definitions, References, Original and PDF. The menu has no Outline entry. Original must also work from the cover, where it opens the paper at page 1 and a second click returns to the cover. Open the results graph, compare every arrow with the proof it comes from, and check that no name is cut off. Verify that Results, Definitions and References each have a working Close button in the original muted monospace style, with no border or background. Escape should leave these panels open. Check math, loaded fonts, narrow screens, reduced motion and console errors. Compare numbers and citations to the source. Fix issues before delivery. Link the entry page and keep the entire folder together for offline use. When a portable artifact is needed, zip the folder. State any source or verification limitations.
+Open the new folder’s `folio.html` in a browser. Check the three stages of the prelude, that its text clears the authors and the figure at 1440×900, 1512×860, 1280×720 and 390×844, every question that opens in place, each scene and highlighted passage, spine, back navigation, Results previews and jumps, Definitions, References, Original and PDF. The menu has no Outline entry. Original must also work from the cover, where it opens the paper at page 1 and Back returns to the cover. Open the results graph, compare every arrow with the proof it comes from, and check that no name is cut off. Verify that Results, Definitions and References each have a working Close button in the original muted monospace style, with no border or background. Escape should leave these panels open. Check math, loaded fonts, narrow screens, reduced motion and console errors. Compare numbers and citations to the source. Fix issues before delivery. Link the entry page and keep the entire folder together for offline use. When a portable artifact is needed, zip the folder. State any source or verification limitations.

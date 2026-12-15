@@ -328,6 +328,7 @@ function toggleOriginal(force){
  const on=document.body.classList.toggle('xray',force)
  $('#expand').innerHTML=on?'Back to the reading':'Read the original'
  if(on&&!idx)hideSecond()
+ $('#leave').hidden=!on;if(on)$('#leave').focus({preventScroll:true})
  requestAnimationFrame(()=>{layoutPaper()})
 }
 
@@ -384,13 +385,22 @@ function moveDesk(now,dt){
 }
 
 // ───────────────────────────── Scenes
+// With a story, the prelude tells the paper in three short stages beside a figure that
+// changes as the reader scrolls. Without one, it keeps the older centred layout.
+const cues=['Scroll to continue','Keep scrolling','Scroll to start reading']
 function buildCover(){
  const el=document.createElement('section');el.className='scene cover';el.dataset.i=0
- el.innerHTML=`<div class="binding">
+ const center=cover.display?math(cover.display,true):prose(cover.center||'')
+ if(cover.story)el.innerHTML=`<div class="prelude"><div class="words">
+  <div class="masthead"><div class="kicker">${cover.source}</div><h1>${cover.title.replaceAll('\n',' ')}</h1><div class="authors">${cover.authors}</div></div>
+  <div class="story">${cover.story.map(s=>'<div><h2>'+prose(s.title)+'</h2><p>'+prose(citeRefs(s.text))+'</p></div>').join('')}</div>
+  <figure class="output"></figure><div class="instruction"></div></div>
+  <div class="engraving">${center}</div></div>`
+ else el.innerHTML=`<div class="binding">
 
   <div class="masthead"><div class="kicker sc">${cover.source}</div><h1>${cover.title.replaceAll('\n','<br>')}</h1>
   <div class="authors sc">${cover.authors}</div></div>
-  <div class="engraving" style="display:grid;place-items:center">${cover.display?math(cover.display,true):prose(cover.center||'')}</div>
+  <div class="engraving" style="display:grid;place-items:center">${center}</div>
   <div class="verse">
    <div class="opening"><h2>${prose(cover.question)}</h2><div class="instruction mono">scroll to begin</div></div>
    <div class="changing">${prose(cover.context)}</div>
@@ -398,12 +408,31 @@ function buildCover(){
   </div></div>`
  $('#stage').append(el);scenes.push(el)
  const art=figuresByKey.cover?.(el,reduce)||{}
- const states=$$('.verse>div',el)
+ const states=$$(cover.story?'.story>div':'.verse>div',el),cue=$$('.instruction',el)[0]
+ if(cover.story){const used=new Set();cite(el.querySelector('.story'));for(const p of $$('.story p',el))defineTerms(p,used)}
  figures.push({...idle,...art,paint(now){
   const current=coverP<.2?0:coverP<.62?1:2
-  states.forEach((s,i)=>s.style.opacity=i===current?1:0)
+  if(cover.story){
+   states.forEach((s,i)=>s.classList.toggle('on',i===current))
+   const say=cover.story[current].cue||cues[current];if(cue.textContent!==say)cue.textContent=say
+  }else states.forEach((s,i)=>s.style.opacity=i===current?1:0)
   art.paint?.(now,coverP)
  }})
+}
+// A question or toy example that opens in place, offered right after the words in `after`.
+function withAside(s,i,html=t=>prose(citeRefs(t))){
+ const a=reading[i].aside,cut=a?s.indexOf(a.after):-1
+ if(cut<0)return html(s)
+ const end=cut+a.after.length
+ return html(s.slice(0,end))+' <button type="button" class="ask" aria-expanded="false" aria-controls="aside-'+i+'">'+a.ask+'</button><span class="aside" id="aside-'+i+'" hidden><span>'+(a.toy?'<small>Toy example</small>':'')+html(a.body)+'</span></span>'+html(s.slice(end))
+}
+function toggleAside(ask){
+ const box=document.getElementById(ask.getAttribute('aria-controls')),open=ask.getAttribute('aria-expanded')!=='true',from=box.offsetHeight
+ const reveal=()=>{if(open)box.scrollIntoView({block:'nearest',behavior:reduce?'auto':'smooth'})}
+ ask.setAttribute('aria-expanded',open);box.getAnimations().forEach(a=>a.cancel())
+ if(reduce){box.hidden=!open;reveal();return}
+ box.hidden=false
+ box.animate([{height:from+'px',opacity:+!open},{height:(open?box.offsetHeight:0)+'px',opacity:+open}],{duration:open?460:300,easing:'cubic-bezier(.2,.8,.2,1)',fill:'forwards'}).onfinish=e=>{box.hidden=!open;e.target.cancel();reveal()}
 }
 let coverP=0,coverGoal=0,coverTween=null
 function setCover(goal){
@@ -421,11 +450,11 @@ function buildScene(i){
  el.innerHTML=`<div class="kicker"><span class="sc">${sec}</span>${what?'<span class="what">'+what+'</span>':''}<button class="pg mono" hidden>p. ${page}</button></div>
  <h2>${title}</h2>
  ${thm?statement(thm):''}
- <div class="text"><p>${prose(citeRefs(intro))}</p></div>
+ <div class="text"><p>${withAside(intro,i)}</p></div>
  <div class="equation">${formula?math(formula,true):''}</div>
  <div class="figure"><canvas></canvas><div class="symcard" hidden></div></div>
  <div class="controls"></div>
- <div class="answer">${prose(citeRefs(answer))}</div>
+ <div class="answer">${withAside(answer,i)}</div>
  <div class="reference"><button class="replay" hidden></button></div>
  <div class="turn"></div>`
  $('#stage').append(el);scenes.push(el)
@@ -796,6 +825,8 @@ function tipBib(el){const id=+el.dataset.bib,b=bibliography[id];$('#tip').innerH
 // ───────────────────────────── Boot
 function boot(){
  history.scrollRestoration='manual'
+ // The original fills the window; this is the way back.
+ const leave=document.createElement('button');leave.id='leave';leave.type='button';leave.hidden=true;leave.textContent='← Back';leave.onclick=()=>toggleOriginal(false);document.body.append(leave)
  buildPaper();buildCover()
  for(let i=1;i<chapters.length;i++)buildScene(i)
  buildSpine()
@@ -804,6 +835,7 @@ function boot(){
  idx=start;scenes[start].hidden=false;document.body.classList.toggle('cover',!start);seen.add(start)
  requestAnimationFrame(()=>{layoutPaper();figures[start].resize();if(start)figures[start].activate();aim(true);holdThread(250);refreshSpine()})
  document.addEventListener('click',e=>{
+  const ask=e.target.closest('.ask');if(ask)return toggleAside(ask)
   const to=e.target.closest('[data-to]')
   if(to&&!e.metaKey&&!e.ctrlKey){
    e.preventDefault()
