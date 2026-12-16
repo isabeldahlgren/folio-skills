@@ -9,7 +9,7 @@ A folio sets the printed paper on the left and a sequence of scenes on the right
 
 ## What you may change
 
-Scene text, figures and the links between results: `edition.js` (cover story, question, context and answer; scene titles, intro, formula, answer, takeaway, aside; `name`, `uses` and `terms` of the results) and `figures.js`. Apart from the reader update below, leave `folio.css`, `folio.js` and `folio.html` alone, and with them the fonts, top bar, progress bar, layout and transitions. Keep the reader’s design intact.
+Scene text, figures and the links between results: `edition.js` (cover abstract, story, question, context and answer; scene titles, intro, formula, answer, takeaway, aside; `name`, `uses` and `terms` of the results) and `figures.js`. Apart from the reader update below, leave `folio.css`, `folio.js` and `folio.html` alone, and with them the fonts, top bar, progress bar, layout and transitions. Keep the reader’s design intact.
 
 Scene count, order, keys and group names show up in the progress bar, so keep them. Keep page anchors (`page`, `from`, `to`), result ids and the bibliography too, unless one is wrong.
 
@@ -17,7 +17,7 @@ Older folios split the content differently, for example `folio-reading.js` and `
 
 ### Update an older reader first
 
-The current reader has a Dependencies panel that shows only the graph of results (formerly Results, with a list), no Outline in the menu, an Original view that shows only the paper and a Close button, a brief fade back to the reading when Original or a panel is closed, preludes with a `story`, and questions that open in place. A folio whose `folio.js` does not contain `withAside` or `dependenciesOverlay` predates this. If it has an `edition.js`, copy `folio.js` and `folio.css` from the `assets` folder of the create-folio skill, installed next to this one, delete the `b-outline` button from `folio.html`, and replace its `b-results` button with `<button id="b-deps">Dependencies</button>`. Keep everything else in `folio.html`, including a back arrow. First compare the folio's two files with the bundled ones. If it has changes of its own, carry over by hand whichever of these features it lacks instead of overwriting them. Do the same for folios that split the content differently; they may have the features under other names, such as `folio-cover.js` for the prelude and `withAsides` for the questions. If create-folio is not installed, skip this and say so.
+The current reader has a Dependencies panel that shows only the graph of results (formerly Results, with a list), no Outline in the menu, an Original view that shows only the paper and a Close button, a brief fade back to the reading when Original or a panel is closed, a prelude with the abstract beside a captioned Figure 1, and questions that open in place. A folio whose `folio.js` does not contain `withAside`, `dependenciesOverlay` or `titlepage` predates this. If it has an `edition.js`, copy `folio.js` and `folio.css` from the `assets` folder of the create-folio skill, installed next to this one, delete the `b-outline` button from `folio.html`, and replace its `b-results` button with `<button id="b-deps">Dependencies</button>`. Keep everything else in `folio.html`, including a back arrow. First compare the folio's two files with the bundled ones. If it has changes of its own, carry over by hand whichever of these features it lacks instead of overwriting them. Do the same for folios that split the content differently; they may have the features under other names, such as `folio-cover.js` for the prelude and `withAsides` for the questions. If create-folio is not installed, skip this and say so.
 
 Do this before copying the baseline, so that the check script compares against the updated reader.
 
@@ -61,7 +61,7 @@ The graph in Dependencies draws an arrow from each result to every result whose 
 
 Follow “Make the prelude” and “Offer a few questions” in the create-folio skill, and its `edition.md` for the fields. In short:
 
-- The prelude tells the paper in three stages, close to the real abstract, with its terms, formulas, hypotheses and theorem numbers. Beside it one large figure, computed from the paper's own formulas, shows the main theorem happening as the reader scrolls. If the folio already has a good one, keep it.
+- The prelude has the title, authors and the paper's abstract, word for word, on the left. On the right is Figure 1, a framed figure computed from the paper's own formulas. Its caption gives the gentle introduction in three stages, and the main theorem happens in the picture as the reader scrolls. If the folio already has a good picture, keep it and fit it into this layout: add the abstract, shorten the story to captions, and remove any motion that runs by itself.
 - At most one question in a scene, in about a third of the scenes, preferably toy examples with small numbers. If there are more, remove the weakest. Add no other controls for depth or detail: the prelude is the gist, the scenes are the reading, and the questions go further.
 
 ## 3. Choose a few figures
@@ -82,7 +82,7 @@ Motion needs a second justification: something specific changes or stays fixed, 
 - take roughly 3 to 5 seconds, or up to about 10 for a slow tour of a shape;
 - move one thing at a time, with no loops, pulses, counters or decorative movement;
 - avoid control panels. Direct dragging is fine when it feels natural, and it should stop the automatic motion;
-- the prelude is the exception: it may move with the scroll and respond to the pointer, but it rests on a finished picture at each stage;
+- the prelude is the exception: it may move with the scroll and follow the cursor on hover, but never by itself, and it rests on a finished picture at each stage;
 - show the final state at once when `reduce` is true.
 
 Build figures as inline SVG inside `.figure`, with the existing canvas hidden. A factory is `figuresByKey.key = (section, reduce) => ({activate(){…}, paint(now){…}})`. The reader calls `activate` each time the scene opens and `paint` on every frame while it is visible, so drive motion from `paint` and no timer needs cleaning up. A scene without a factory is set as text only. Match the house palette: ink `#17160f`, red `#b32b16` for the one thing to look at, blue `#36495f` for a second, muted `#6d665a`, hairlines `#c7bead`, paper `#faf7f0`. Set word labels such as "Input" in the site's sans serif, `var(--sans)`, and mathematics in `KaTeX_Main` with `KaTeX_Math` italic for variables. Give each SVG a `role="img"` and an `aria-label` that says what it shows.

@@ -7,7 +7,7 @@ description: Convert a research paper, PDF, manuscript or arXiv link into an int
 
 Create a complete local edition. Use the bundled reader, fonts, KaTeX and stylesheet unchanged for the layout. Keep the cover, header order, split view, vermilion thread, overlays, keyboard navigation and grouped progress bar. The original paper and earlier editions stay intact.
 
-Use the navigation’s sans serif for author names, labels, table headings and figure labels that previously used small caps. Set the entire location line above each scene title (for example, “§2.1 · Equation (14)”) in regular, upright sans serif. Keep titles and body text in serif and preserve the math fonts.
+Use the navigation’s sans serif for author names, the “Abstract” heading, “Figure 1a”, scroll hints, labels, table headings and figure labels that previously used small caps. Set the entire location line above each scene title (for example, “§2.1 · Equation (14)”) in regular, upright sans serif. Keep titles and body text in serif and preserve the math fonts.
 
 ## Read and map the source
 
@@ -46,20 +46,23 @@ The Dependencies panel shows the results as a graph, with no list beside it. An 
 
 ## Make the prelude
 
-The prelude is the gist of the paper and the invitation to read it. Put its text in `cover.story`, three stages that the reader scrolls through, and beside them one figure that changes with the stages.
+The prelude is the gist of the paper and the invitation to read it. It is set like the first page of a paper. On the left are the title, the authors and the abstract, which stay in view. On the right is Figure 1, whose caption changes in three stages as the reader scrolls. The abstract gives the mathematics and the figure the gentle introduction, so neither has to do the other's work.
 
-**Text.** Stay close to the real abstract: concrete, with the paper's own terms, formulas, hypotheses and theorem numbers. Two to five sentences a stage, the last at most eight lines at 1440×900.
+**Abstract.** Copy the paper's abstract word for word into `cover.abstract`. Check it against the rendered page and undo line-break hyphens. If the paper has none, write a short summary and say so in the report.
+
+**Caption.** Put the three stages in `cover.story`. Write for a curious reader who is new to the subject, with the paper's own terms and formulas. Two to four sentences a stage, at most six lines at 1440×900, and do not repeat the abstract.
 
 1. Title it with the paper's question. Say exactly what the figure shows, with its formula, and what the reader should notice.
 2. Name the one change or idea the paper turns on, and what it does to the picture.
-3. Title it with the answer. State the main theorem with its hypotheses, then the next result, then the idea of the proof in a sentence or two.
+3. Title it with the answer. Say what the picture now shows, then state the main theorem with its hypotheses and number.
 
 If the figure shows a special case, make sure the text does not claim the main theorem covers it when another result does.
 
-**Figure.** Let the theorem happen in front of the reader instead of illustrating it. Find the smallest case of the paper that can be drawn honestly, in two or three dimensions, and ask what changes between the hypothesis failing and holding. Scrolling makes that change. Good sources are a space whose points are the paper's objects, a set that collapses or splits, or a quantity that stays fixed while everything else moves. Give it the room of a full page.
+**Figure.** Let the theorem happen in front of the reader instead of illustrating it. Find the smallest case of the paper that can be drawn honestly, in two or three dimensions, and ask what changes between the hypothesis failing and holding. Scrolling makes that change. Good sources are a space whose points are the paper's objects, a set that collapses or splits, or a quantity that stays fixed while everything else moves. It sits in a thin frame above its caption, and the text never runs over it.
 
 - Compute everything from the actual formulas. A label such as “the same function” must be exactly true whenever it is shown, so test it on every frame of the motion and at points where it should fail.
-- Let the reader touch it if that invites a question they can answer by trying.
+- Keep it quiet. Nothing moves by itself: no drifting, pulsing or loops. It moves only with the scroll or the cursor, and one thing at a time. Keep context such as contour lines faint, and use red for the one thing to look at.
+- Let the reader explore it if that invites a question they can answer by trying. It should follow the cursor on hover, without a click, and return to rest when the cursor leaves. Say so in the `cue` of the first stage, for example “Scroll to add the skip, or move over the map”.
 - Rest on a complete picture at each stage, and work at once with reduced motion, on a phone and without a pointer.
 - If no such picture exists for this paper, set its central equation with `display`. That is better than decoration.
 
@@ -91,4 +94,4 @@ Check this by scrolling through the whole paper in both directions, over each pa
 
 Open **Original**. Only the paper and a small Close button in the top right corner should be visible, with no top or bottom bar. Check that Close and Escape both return to the reading with a brief fade. Open it again and click the orange highlight. The paper should shrink back into its pane over 420 ms, keeping the passage in view beside its scene. Scroll to another passage and repeat. Check that dragging scrolls the paper and that reduced motion makes the return instant.
 
-Open the new folder’s `folio.html` in a browser. Check the three stages of the prelude, that its text clears the authors and the figure at 1440×900, 1512×860, 1280×720 and 390×844, every question that opens in place, each scene and highlighted passage, spine, back navigation, previews and jumps from result labels, Dependencies, Definitions, References, Original and PDF. The menu has no Outline entry. Original must also work from the cover, where it opens the paper at page 1 and Close returns to the cover. Open Dependencies, compare every arrow with the proof it comes from, and check that no name is cut off. Verify that Dependencies, Definitions and References each have a working Close button in the original muted monospace style, with no border or background, and fade briefly back to the reading when closed, or close at once with reduced motion. Escape should leave these panels open. Check math, loaded fonts, narrow screens, reduced motion and console errors. Compare numbers and citations to the source. Fix issues before delivery. Link the entry page and keep the entire folder together for offline use. When a portable artifact is needed, zip the folder. State any source or verification limitations.
+Open the new folder’s `folio.html` in a browser. Check the three stages of the prelude, that the abstract matches the paper and can be read in full (a very long one scrolls by itself), that nothing moves until the reader scrolls or points, and that the text and figure fit at 1440×900, 1512×860, 1280×720 and 390×844, every question that opens in place, each scene and highlighted passage, spine, back navigation, previews and jumps from result labels, Dependencies, Definitions, References, Original and PDF. The menu has no Outline entry. Original must also work from the cover, where it opens the paper at page 1 and Close returns to the cover. Open Dependencies, compare every arrow with the proof it comes from, and check that no name is cut off. Verify that Dependencies, Definitions and References each have a working Close button in the original muted monospace style, with no border or background, and fade briefly back to the reading when closed, or close at once with reduced motion. Escape should leave these panels open. Check math, loaded fonts, narrow screens, reduced motion and console errors. Compare numbers and citations to the source. Fix issues before delivery. Link the entry page and keep the entire folder together for offline use. When a portable artifact is needed, zip the folder. State any source or verification limitations.

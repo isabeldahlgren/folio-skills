@@ -45,6 +45,8 @@ def validate(d):
                 require(all(1<=int(i)<=len(d["references"]) for i in group.split(",")), "Unknown citation "+group)
     if "story" in c:
         require(isinstance(c["story"], list) and len(c["story"])==3, "The cover story has exactly three stages")
+        fields(c, "abstract")
+        citations(c["abstract"])
         for stage in c["story"]:
             fields(stage, "title text")
             citations(stage["text"])

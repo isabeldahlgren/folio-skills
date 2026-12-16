@@ -415,17 +415,18 @@ function moveDesk(now,dt){
 }
 
 // ───────────────────────────── Scenes
-// With a story, the prelude tells the paper in three short stages beside a figure that
-// changes as the reader scrolls. Without one, it keeps the older centred layout.
+// With a story, the prelude sets the abstract beside Figure 1, whose caption has three
+// stages that change as the reader scrolls. Without one, it keeps the older centred layout.
 const cues=['Scroll to continue','Keep scrolling','Scroll to start reading']
 function buildCover(){
  const el=document.createElement('section');el.className='scene cover';el.dataset.i=0
  const center=cover.display?math(cover.display,true):prose(cover.center||'')
- if(cover.story)el.innerHTML=`<div class="prelude"><div class="words">
-  <div class="masthead"><div class="kicker">${cover.source}</div><h1>${cover.title.replaceAll('\n',' ')}</h1><div class="authors">${cover.authors}</div></div>
-  <div class="story">${cover.story.map(s=>'<div><h2>'+prose(s.title)+'</h2><p>'+prose(citeRefs(s.text))+'</p></div>').join('')}</div>
-  <figure class="output"></figure><div class="instruction"></div></div>
-  <div class="engraving">${center}</div></div>`
+ if(cover.story)el.innerHTML=`<div class="prelude"><div class="titlepage">
+  <div class="kicker">${cover.source}</div><h1>${cover.title.replaceAll('\n',' ')}</h1><div class="authors">${cover.authors}</div>
+  ${cover.abstract?'<div class="abstract"><h2>Abstract</h2><p>'+prose(citeRefs(cover.abstract))+'</p></div>':''}</div>
+  <figure class="plate"><div class="engraving">${center}</div><figcaption>
+   <div class="story">${cover.story.map((s,i)=>'<div><p><b>Figure 1'+'abc'[i]+'</b> <em>'+prose(s.title)+'</em> '+prose(citeRefs(s.text))+'</p></div>').join('')}</div>
+   <div class="output"></div><div class="instruction"></div></figcaption></figure></div>`
  else el.innerHTML=`<div class="binding">
 
   <div class="masthead"><div class="kicker sc">${cover.source}</div><h1>${cover.title.replaceAll('\n','<br>')}</h1>
@@ -437,6 +438,12 @@ function buildCover(){
    <div class="resolution">${prose(cover.answer)}</div>
   </div></div>`
  $('#stage').append(el);scenes.push(el)
+ // An abstract too long for the page scrolls by itself before the prelude moves on.
+ const long=el.querySelector('.abstract p');let touched=0
+ const own=(e,dy)=>{if(dy>0?long.scrollTop+long.clientHeight<long.scrollHeight-1:long.scrollTop>0)e.stopPropagation()}
+ long?.addEventListener('wheel',e=>own(e,e.deltaY),{passive:true})
+ long?.addEventListener('touchstart',e=>{touched=e.touches[0].clientY},{passive:true})
+ long?.addEventListener('touchmove',e=>own(e,touched-e.touches[0].clientY),{passive:true})
  const art=figuresByKey.cover?.(el,reduce)||{}
  const states=$$(cover.story?'.story>div':'.verse>div',el),cue=$$('.instruction',el)[0]
  if(cover.story){const used=new Set();cite(el.querySelector('.story'));for(const p of $$('.story p',el))defineTerms(p,used)}

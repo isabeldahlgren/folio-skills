@@ -53,7 +53,7 @@ Open the folder containing your paper in Claude Code or Codex and ask:
 
 The result is a new folder. Open `folio.html` inside it in a browser. It works offline, as long as the folder stays together.
 
-The opening page tells the paper in three short stages, close to its abstract, beside a figure that changes as you scroll. If you only want the gist, stop there. Some scenes offer a question or a toy example that opens in place.
+The opening page sets the paper's abstract beside a figure that changes as you scroll, with a gentle introduction in its caption. If you only want the gist, stop there. Some scenes offer a question or a toy example that opens in place.
 
 Choose **Original** to read the paper full screen, and **Close** or Escape to return. You can also click an orange highlight to return to the matching scene. The paper slides back into place, keeping that passage in view.
 

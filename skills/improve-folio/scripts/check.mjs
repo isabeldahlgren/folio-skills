@@ -78,8 +78,9 @@ for(const n of list){
   }
   const gap=await page.evaluate(()=>{
    const box=q=>document.querySelector(q)?.getBoundingClientRect(),on=document.querySelector('.story .on'),range=document.createRange();range.selectNodeContents(on)
-   const output=box('.output'),below=output?.height?output.top:box('.instruction').top
-   return [on.getBoundingClientRect().top-box('.authors').bottom,below-range.getBoundingClientRect().bottom]
+   const plate=box('.plate'),output=box('.output'),cue=box('.instruction')
+   if(plate)return [99,(cue.height?cue.top:plate.bottom)-range.getBoundingClientRect().bottom]
+   return [on.getBoundingClientRect().top-box('.authors').bottom,(output?.height?output.top:cue.top)-range.getBoundingClientRect().bottom]
   })
   if(gap[0]<14)problem(`prelude, stage ${stage}: the text touches the authors`)
   if(gap[1]<-1)problem(`prelude, stage ${stage}: the text runs ${Math.round(-gap[1])}px into what is below it`)

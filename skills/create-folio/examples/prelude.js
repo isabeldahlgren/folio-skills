@@ -1,5 +1,5 @@
 // EXAMPLE, for one particular paper. Study how it works; draw something else for yours.
-// The three stages of its story: a whole curve of parameters computes one function;
+// The three stages of its caption: a whole curve of parameters computes one function;
 // a skip connection is added; one parameter is left. Scrolling drives the change (p, 0 to 1).
 //
 // The prelude: a map of all networks with two scalar layers and sigma(z)=z^3.
@@ -11,39 +11,37 @@
 // so the match is the single point (1,1). Scrolling raises k from 0 to 1.
 figuresByKey.cover=(section,reduce)=>{
  const pane=section.querySelector('.engraving'),side=section.querySelector('.output')
- pane.classList.add('bleed')
  pane.innerHTML='<canvas class="relief"></canvas><canvas class="ink" role="img" aria-label="A map of networks with two weights. Without skips, a whole curve of weights computes the same function. With skips, only one point does." style="cursor:crosshair;touch-action:pan-y"></canvas>'
- side.innerHTML='<canvas></canvas><figcaption><b></b>Explore the map to try other weights</figcaption>'
+ pane.querySelector('.relief').style.opacity=.6
+ side.innerHTML='<canvas></canvas><span></span>'
  const find=q=>section.querySelector(q)
  const relief=find('.relief'),top=find('.ink'),plot=find('.output canvas'),ctx=top.getContext('2d'),pc=plot.getContext('2d')
- const note=find('.output b')
+ const note=find('.output span')
  const red='#b32b16',paper='#faf7f0',{exp,sin,abs,max,min,PI}=Math
  const smooth=(a,b,x)=>{const v=max(0,min(1,(x-a)/(b-a)));return v*v*(3-2*v)}
- let W=1,H=1,PW=1,PH=1,scale=100,ox=0,oy=0,phase=.6,last=0,held=null,stray=[0,0],at=[1,1],shown=''
+ let W=1,H=1,PW=1,PH=1,scale=100,ox=0,oy=0,last=0,held=null,stray=[0,0],at=[1,1],shown=''
  const X=w=>ox+w*scale,Y=v=>oy-v*scale
  const relieve=contours(relief)
  const size=(c,g)=>{const d=min(2,devicePixelRatio),w=c.clientWidth,h=c.clientHeight;c.width=max(1,w*d);c.height=max(1,h*d);g?.setTransform(d,0,0,d,0,0);return [w,h]}
  function resize(){
   [W,H]=size(top,ctx);[PW,PH]=size(plot,pc);size(relief)
-  // The network (1,1) sits a little right of the middle, above centre.
-  scale=min(W/4.3,H/4.1);ox=W*.5;oy=H*.53
+  scale=min(W/4.3,H/4.3);ox=W*.5;oy=H*.54
  }
  const f=(x,w,v,k)=>{const u=k*x+(w*x)**3;return k*u+(v*u)**3}
  function paint(now,p){
   const dt=min(.05,(now-last)/1000);last=now
-  if(!reduce)phase+=dt*.62
   const k=smooth(.12,.5,p),settle=smooth(.62,.85,p)
-  // Left alone, the network wanders along the curve, and comes to rest once only one is left.
-  // `stray` is what is left of the way back after a visit by the pointer; without it the
-  // network sits exactly on the curve.
-  const t=.36*sin(phase)*(1-settle),path=[exp(t),exp(-3*t)],ease=reduce?1:1-exp(-dt/(held?.05:.12))
+  // The red network rests at one place on the curve, away from (1,1), and moves to (1,1) with the
+  // last stage of the scroll. Nothing moves by itself. `stray` is what is left of the way back
+  // after the cursor has left the map.
+  const t=-.2*(1-settle),path=[exp(t),exp(-3*t)],ease=reduce?1:1-exp(-dt/(held?.05:.12))
   if(held){const goal=snapped(held,k);at=at.map((c,i)=>c+(goal[i]-c)*ease);stray=at.map((c,i)=>c-path[i])}
   else{stray=stray.map(c=>abs(c)<1e-3?0:c*(1-ease));at=path.map((c,i)=>c+stray[i])}
   relieve(k,ox,oy,scale)
   ctx.clearRect(0,0,W,H)
-  drawAxes();drawCurve(k,settle);drawDot(now,settle)
+  drawAxes();drawCurve(k,settle);drawDot()
   const same=drawOutput(k)
-  const words=same?'The same function':'A different function'
+  const words=same?'Same function as (1,\u00a01)':'Differs from (1,\u00a01)'
   if(words!==shown){shown=words;note.textContent=words;note.classList.toggle('same',same)}
  }
  // A match has no width, so the pointer is drawn onto one that is a few pixels away.
@@ -71,12 +69,12 @@ figuresByKey.cover=(section,reduce)=>{
   ctx.restore()
  }
  function disc(x,y,r,c){ctx.beginPath();ctx.arc(x,y,r,0,2*PI);ctx.fillStyle=c;ctx.fill()}
- function drawDot(now,settle){
+ function drawDot(){
   const x=X(at[0]),y=Y(at[1])
-  if(settle>.5&&!reduce)for(const o of [0,.5]){const q=(now/2600+o)%1;ctx.beginPath();ctx.arc(X(1),Y(1),9+q*46,0,2*PI);ctx.strokeStyle=red;ctx.globalAlpha=(1-q)*.55*settle;ctx.lineWidth=1.2;ctx.stroke()}
-  ctx.globalAlpha=1
-  if(held){ctx.beginPath();ctx.arc(X(1),Y(1),5,0,2*PI);ctx.strokeStyle=red;ctx.lineWidth=1.5;ctx.stroke()}
-  disc(x,y,11,paper);disc(x,y,7.5,red)
+  // The network (1,1), whose function is the one to match.
+  disc(X(1),Y(1),6,paper);ctx.beginPath();ctx.arc(X(1),Y(1),5,0,2*PI);ctx.strokeStyle='#17160f';ctx.lineWidth=1.4;ctx.stroke()
+  ctx.font='16px KaTeX_Main,serif';ctx.textAlign='right';ctx.strokeStyle=paper;ctx.lineWidth=6;ctx.strokeText('(1, 1)',X(1)-13,Y(1)+16);ctx.fillStyle='#17160f';ctx.fillText('(1, 1)',X(1)-13,Y(1)+16);ctx.textAlign='left'
+  disc(x,y,9,paper);disc(x,y,6,red)
  }
  // The function of the moving network in red, over the one to match in grey.
  function drawOutput(k){
@@ -89,9 +87,9 @@ figuresByKey.cover=(section,reduce)=>{
   return matches(at,k)
  }
  const hold=e=>{const b=top.getBoundingClientRect();held=[(e.clientX-b.left-ox)/scale,(oy-e.clientY+b.top)/scale]}
- top.onpointermove=e=>{if(e.pointerType!=='touch'||e.buttons)hold(e)}
- top.onpointerdown=hold
- top.onpointerleave=top.onpointerup=top.onpointercancel=e=>{if(e.type!=='pointerup'||e.pointerType==='touch')held=null}
+ // The red network follows the cursor, or a finger while it is down, and goes back when it leaves.
+ top.onpointerdown=top.onpointermove=hold
+ top.onpointerleave=top.onpointercancel=()=>{held=null}
  return {paint,resize}
 }
 // Contour lines of the distance between functions, drawn per pixel.
