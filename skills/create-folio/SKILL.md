@@ -7,7 +7,7 @@ description: Convert a research paper, PDF, manuscript or arXiv link into an int
 
 Create a complete local edition. Use the bundled reader, fonts, KaTeX and stylesheet unchanged for the layout. Keep the cover, header order, split view, vermilion thread, overlays, keyboard navigation and grouped progress bar. The original paper and earlier editions stay intact.
 
-Use the navigation’s sans serif for author names, the “Abstract” heading, “Figure 1a”, scroll hints, labels, table headings and figure labels that previously used small caps. Set the entire location line above each scene title (for example, “§2.1 · Equation (14)”) in regular, upright sans serif. Keep titles and body text in serif and preserve the math fonts.
+Use the navigation’s sans serif for author names, the “Abstract” heading, scroll hints, labels, table headings and figure labels that previously used small caps. Set the entire location line above each scene title (for example, “§2.1 · Equation (14)”) in regular, upright sans serif. Keep titles and body text in serif and preserve the math fonts.
 
 ## Read and map the source
 
@@ -29,10 +29,14 @@ If the user asks for a back arrow, append `--back-arrow` to the build command. T
 ## Write the reading
 
 - Write the prelude as described below. A reader who stops there should know what the paper proves.
-- Reconstruct the argument in an order a reader can discover it. Group scenes into short named parts. Give each scene one job, a source location, a descriptive headline and a one-sentence takeaway. Explain what prompted the step, show the decisive evidence or calculation, then say what follows and why. Split long proofs at useful intermediate claims. Cover methods, assumptions, main results, limits and consequential appendices at the depth the paper warrants.
+- Reconstruct the argument in an order a reader can discover it. Group scenes into short named parts. Give each scene one job, a source location, a descriptive headline and a one-sentence takeaway. Explain what prompted the step, show the decisive evidence or calculation, then say what follows and why. Cover methods, assumptions, main results, limits and consequential appendices at the depth the paper warrants.
+- Use at most 20 scenes. Merge small steps and allow a little more text in a scene when that makes it easier to follow.
+- State a result before you explain its proof, also when the highlighted passage is only the proof.
+- Make the folio self-contained. A reader should understand it without opening the paper, so explain each notion when it first appears and restate technical results in the notation of the folio. Single scenes may build on earlier ones.
+- Write proofs as ordinary paragraphs. Keep numbered steps for one or two scenes at most, where the stages are really separate.
 - Follow the project’s writing guide when available. Define notation before use, recall distant definitions, use := for definitions and `\mathrm` for named functions. Preserve the source's meaning, numbering, hypotheses, units and uncertainty. Distinguish an illustrative example from reported evidence. Never promote an association to a causal claim.
 - Populate `results` with precise statements and plain explanations in source order. For empirical or qualitative papers use actual findings with their scope and evidence. Keep unnumbered findings descriptive. Populate Definitions with the paper's meanings and useful aliases. Map symbols locally when their meaning changes.
-- Include the complete bibliography. Explain how each work enters this paper and link citations where used. Use the actual printed passage for each scene and result. For multi-page arguments anchor the decisive lines and cover separate steps in further scenes.
+- Include the complete bibliography. Explain how each work enters this paper and link citations where used. Use the actual printed passage for each scene and result. For multi-page arguments anchor the decisive lines.
 
 ## Record how the results depend on each other
 
@@ -46,27 +50,20 @@ The Dependencies panel shows the results as a graph, with no list beside it. An 
 
 ## Make the prelude
 
-The prelude is the gist of the paper and the invitation to read it. It is set like the first page of a paper. On the left are the title, the authors and the abstract, which stay in view. On the right is Figure 1, whose caption changes in three stages as the reader scrolls. The abstract gives the mathematics and the figure the gentle introduction, so neither has to do the other's work.
+The prelude is the gist of the paper and the invitation to read it: an intuitive way into the abstract. On the left are the title, the authors and the abstract, which stay in view. On the right are three panes that the reader scrolls or swipes through, with one thought on each.
 
 **Abstract.** Copy the paper's abstract word for word into `cover.abstract`. Check it against the rendered page and undo line-break hyphens. If the paper has none, write a short summary and say so in the report.
 
-**Caption.** Put the three stages in `cover.story`. Write for a curious reader who is new to the subject, with the paper's own terms and formulas. Two to four sentences a stage, at most six lines at 1440×900, and do not repeat the abstract.
+**Panes.** Put their titles and texts in `cover.story`. Write for a curious reader who is new to the subject, with the paper's own terms and formulas. Use two to four sentences a pane and do not repeat the abstract. Build all three on one concrete example. A good order is the question, the idea the paper turns on, and the answer with the main theorem and its number. If the example is a special case, do not claim that the main theorem covers it when another result does.
 
-1. Title it with the paper's question. Say exactly what the figure shows, with its formula, and what the reader should notice.
-2. Name the one change or idea the paper turns on, and what it does to the picture.
-3. Title it with the answer. Say what the picture now shows, then state the main theorem with its hypotheses and number.
+**What a pane shows.** Between the title and the text, a pane can hold a plot, an animation, a formula, a small table or nothing. Choose what makes the point best for this paper. A plot or animation is welcome where it fits naturally, but never required. Do not invent a quantity or a side plot to have something to draw, and do not add a second small visual in the corner.
 
-If the figure shows a special case, make sure the text does not claim the main theorem covers it when another result does.
+- Compute every plot from the paper's formulas, and check that its labels are true whenever they are shown.
+- Nothing moves by itself. Motion follows the scroll or a choice the reader makes, one thing at a time.
+- Each pane must look finished at rest, with reduced motion, on a phone and without a pointer.
+- Follow “Make figures look professional” below.
 
-**Figure.** Let the theorem happen in front of the reader instead of illustrating it. Find the smallest case of the paper that can be drawn honestly, in two or three dimensions, and ask what changes between the hypothesis failing and holding. Scrolling makes that change. Good sources are a space whose points are the paper's objects, a set that collapses or splits, or a quantity that stays fixed while everything else moves. It sits in a thin frame above its caption, and the text never runs over it.
-
-- Compute everything from the actual formulas. A label such as “the same function” must be exactly true whenever it is shown, so test it on every frame of the motion and at points where it should fail.
-- Keep it quiet. Nothing moves by itself: no drifting, pulsing or loops. It moves only with the scroll or the cursor, and one thing at a time. Keep context such as contour lines faint, and use red for the one thing to look at.
-- Let the reader explore it if that invites a question they can answer by trying. It should follow the cursor on hover, without a click, and return to rest when the cursor leaves. Say so in the `cue` of the first stage, for example “Scroll to add the skip, or move over the map”.
-- Rest on a complete picture at each stage, and work at once with reduced motion, on a phone and without a pointer.
-- If no such picture exists for this paper, set its central equation with `display`. That is better than decoration.
-
-Write the figure as `figuresByKey.cover` in `figures.js`. [One worked example](examples/prelude.js) shows the technique: a contour map of all two-weight networks whose solution curve closes up to a point. Learn from how it works, and draw something that belongs to your paper.
+Write the panes as `figuresByKey.cover` in `figures.js`. [One worked example](examples/panes.js) has the sliding, swiping and dots, with a formula and two small tables as contents. Reuse the mechanics and choose contents that belong to your paper.
 
 ## Offer a few questions
 
@@ -80,7 +77,16 @@ An `aside` is a short question in the text that opens its answer in place. Use i
 
 ## Choose figures sparingly
 
-Inside the scenes, default to text. Use motion only when the reader learns something specific by watching a quantity change, a construction unfold or an invariant persist. Identify the varying quantity and the inference first. If prose, a formula, a table or a still communicates it equally well, use that. Keep the argument understandable without motion. Avoid decorative loops and unrelated examples.
+Inside the scenes, default to text. Use motion only when the reader learns something specific by watching a quantity change, a construction unfold or an invariant persist. Identify the varying quantity and the inference first. If prose, a formula, a table or a still communicates it equally well, use that. Keep the argument understandable without motion. Avoid decorative loops and unrelated examples. A figure that repeats what the text already says is redundant, so leave it out. One good figure in a folio is enough, and none is better than an awkward one.
+
+### Make figures look professional
+
+A figure should look as if it came from a well-made textbook, not from a generated web page. `figuresByKey.roots` in the [worked example](examples/panes.js) shows the style.
+
+- Draw in SVG with thin lines, faint axes and red for the one thing to look at. No boxes, gradients, shadows or glow.
+- Set mathematical labels with KaTeX, close to what they name and clear of every line. Scope the label styles so that they do not reach inside the KaTeX markup.
+- Choose example values with simple names, and open on a state that already shows the idea.
+- For choices, use a quiet row of words or numbers instead of a browser slider or boxed buttons. Put the result in a one-line serif caption, never in a monospace readout.
 
 ## Verify and deliver
 
@@ -96,4 +102,4 @@ Check this by scrolling through the whole paper in both directions, over each pa
 
 Open **Original**. Only the paper and a small Close button in the top right corner should be visible, with no top or bottom bar. Check that Close and Escape both return to the reading with a brief fade. Open it again and click the orange highlight. The paper should shrink back into its pane over 420 ms, keeping the passage in view beside its scene. Scroll to another passage and repeat. Check that dragging scrolls the paper and that reduced motion makes the return instant.
 
-Open the new folder’s `folio.html` in a browser. Check the three stages of the prelude, that the abstract matches the paper and can be read in full (a very long one scrolls by itself), that nothing moves until the reader scrolls or points, and that the text and figure fit at 1440×900, 1512×860, 1280×720 and 390×844, every question that opens in place, each scene and highlighted passage, spine, back navigation, previews and jumps from result labels, Dependencies, Definitions, References, Original and PDF. The menu has no Outline entry. Original must also work from the cover, where it opens the paper at page 1 and Close returns to the cover. Open Dependencies, compare every arrow with the proof it comes from, and check that no name is cut off. Verify that Dependencies, Definitions and References each have a working Close button in the original muted monospace style, with no border or background, and fade briefly back to the reading when closed, or close at once with reduced motion. Escape should leave these panels open. Check math, loaded fonts, narrow screens, reduced motion and console errors. Compare numbers and citations to the source. Fix issues before delivery. Link the entry page and keep the entire folder together for offline use. When a portable artifact is needed, zip the folder. State any source or verification limitations.
+Open the new folder’s `folio.html` in a browser. Check the three panes of the prelude by scrolling, swiping, arrow keys and dots, that the abstract matches the paper and can be read in full (a very long one scrolls by itself), that nothing moves until the reader scrolls, points or chooses, and that the text and figure fit at 1440×900, 1512×860, 1280×720 and 390×844, every question that opens in place, each scene and highlighted passage, spine, back navigation, previews and jumps from result labels, Dependencies, Definitions, References, Original and PDF. The menu has no Outline entry. Original must also work from the cover, where it opens the paper at page 1 and Close returns to the cover. Open Dependencies, compare every arrow with the proof it comes from, and check that no name is cut off. Verify that Dependencies, Definitions and References each have a working Close button in the original muted monospace style, with no border or background, and fade briefly back to the reading when closed, or close at once with reduced motion. Escape should leave these panels open. Check math, loaded fonts, narrow screens, reduced motion and console errors. Compare numbers and citations to the source. Fix issues before delivery. Link the entry page and keep the entire folder together for offline use. When a portable artifact is needed, zip the folder. State any source or verification limitations.

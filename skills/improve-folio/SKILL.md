@@ -1,6 +1,6 @@
 ---
 name: improve-folio
-description: Substantially improve an existing Folio (the interactive paper reader with folio.html, edition.js and figures.js, as made by create-folio) without changing the site around it. Rewrites the scenes to be clearer and more intuitive, sets worked examples as displayed mathematics, corrects errors against the paper, turns the prelude into a concrete, visual gist of the paper, adds a few questions and toy examples that open in place, and keeps only a few quiet, purposeful figures or animations. Use whenever the user wants a folio, folio edition or its slides, scenes, text, figures or animations made better, clearer, more instructive, more intuitive, less cluttered or less distracting, even if they only say "improve the folio" or "fix the slides of this paper". Not for creating a folio from a paper; that is create-folio.
+description: Substantially improve an existing Folio (the interactive paper reader with folio.html, edition.js and figures.js, as made by create-folio) without changing the site around it. Rewrites the scenes to be clearer and more intuitive, sets worked examples as displayed mathematics, corrects errors against the paper, turns the prelude into three panes with an intuitive gist of the paper, adds a few questions and toy examples that open in place, and keeps only a few quiet, purposeful figures or animations. Use whenever the user wants a folio, folio edition or its slides, scenes, text, figures or animations made better, clearer, more instructive, more intuitive, less cluttered or less distracting, even if they only say "improve the folio" or "fix the slides of this paper". Not for creating a folio from a paper; that is create-folio.
 ---
 
 # Improve Folio
@@ -11,7 +11,7 @@ A folio sets the printed paper on the left and a sequence of scenes on the right
 
 Scene text, figures and the links between results: `edition.js` (cover abstract, story, question, context and answer; scene titles, intro, formula, answer, takeaway, aside; `name`, `uses` and `terms` of the results) and `figures.js`. Apart from the reader update below, leave `folio.css`, `folio.js` and `folio.html` alone, and with them the fonts, top bar, progress bar, layout and transitions. Keep the reader’s design intact.
 
-Scene count, order, keys and group names show up in the progress bar, so keep them. Keep page anchors (`page`, `from`, `to`), result ids and the bibliography too, unless one is wrong.
+Scene count, order, keys and group names show up in the progress bar, so keep them. If the folio has more than 20 scenes, offer to merge it down to 20 and do so only if the user agrees. Keep page anchors (`page`, `from`, `to`), result ids and the bibliography too, unless one is wrong.
 
 Older folios split the content differently, for example `folio-reading.js` and `folio-figures.js`. Read `folio.html` for the script list and work out which files hold content. If several folios exist, choose the one the user names; otherwise use the most recent and say which.
 
@@ -33,6 +33,8 @@ Compare every formula, number and hypothesis in the folio with the paper as you 
 
 ## 2. Rewrite the scenes
 
+Follow “Write the reading” in the create-folio skill. In particular, state a result before explaining its proof, make the folio understandable without the paper, and write proofs as paragraphs, with numbered steps in one or two scenes at most.
+
 For each scene, ask what a reader would not see from the current text, and what smallest example would show it.
 
 - **Pick one running example** small enough to compute by hand, preferably the paper's own, and return to it. The reader then recognises the objects and only the idea is new.
@@ -41,7 +43,7 @@ For each scene, ask what a reader would not see from the current text, and what 
 - **Give the reason, not just the step.** "Squaring fails because squares can be rotated" teaches more than "the determinant vanishes at two".
 - **Use titles that state the point** of the scene.
 - **Link the scenes.** The end of one should raise the question the next one answers.
-- **Keep it short.** One idea per scene, two short paragraphs and one or two displays. Plain words, no hype, no jargon left undefined. If a scene needs scrolling at 1440×900, cut it.
+- **Keep it short.** One idea per scene, two or three short paragraphs and one or two displays. Plain words, no hype, no jargon left undefined. If a scene needs scrolling at 1440×900, cut it.
 
 Keep hypotheses, quantifiers and uncertainty intact when simplifying. Where your example or explanation is not in the paper, do not attribute it to the authors. Verify every new number by computing it, with a script when it is not obvious by hand. If the paper itself seems inconsistent, say so carefully in the scene and report it to the user.
 
@@ -61,7 +63,7 @@ The graph in Dependencies draws an arrow from each result to every result whose 
 
 Follow “Make the prelude” and “Offer a few questions” in the create-folio skill, and its `edition.md` for the fields. In short:
 
-- The prelude has the title, authors and the paper's abstract, word for word, on the left. On the right is Figure 1, a framed figure computed from the paper's own formulas. Its caption gives the gentle introduction in three stages, and the main theorem happens in the picture as the reader scrolls. If the folio already has a good picture, keep it and fit it into this layout: add the abstract, shorten the story to captions, and remove any motion that runs by itself.
+- The prelude has the title, authors and the paper's abstract, word for word, on the left. On the right are three panes to scroll or swipe through, with one thought on each, built on one concrete example. A pane can show a plot, an animation, a formula, a small table or only text, whichever suits the paper. If the folio already has a good picture, keep it in the pane where it belongs. Remove contrived side plots, small corner visuals and any motion that runs by itself.
 - At most one question in a scene, in about a third of the scenes, preferably toy examples with small numbers. If there are more, remove the weakest. Add no other controls for depth or detail: the prelude is the gist, the scenes are the reading, and the questions go further.
 
 ## 3. Choose a few figures
@@ -74,7 +76,7 @@ Draw a figure when the idea is spatial or structural and a formula would hide it
 - a surface or shape that makes a dimension or constraint visible, such as a cone of reachable points;
 - a symmetry shown on the object it acts on.
 
-Besides the prelude, two to four in a folio of 25 scenes is about right. Everything else is better as a display, a small table or a worked example. Charts of five numbers, bar charts, steppers through a proof and sliders that rescale a formula are usually a table or an equation in disguise.
+Besides the prelude, one good figure in a folio is enough, and none is better than an awkward one. Remove any figure that repeats the text. Everything else is better as a display or a worked example. Charts of five numbers, bar charts, steppers through a proof and sliders that rescale a formula are usually a table or an equation in disguise.
 
 Motion needs a second justification: something specific changes or stays fixed, and watching it is the point. Then:
 
@@ -82,10 +84,10 @@ Motion needs a second justification: something specific changes or stays fixed, 
 - take roughly 3 to 5 seconds, or up to about 10 for a slow tour of a shape;
 - move one thing at a time, with no loops, pulses, counters or decorative movement;
 - avoid control panels. Direct dragging is fine when it feels natural, and it should stop the automatic motion;
-- the prelude is the exception: it may move with the scroll and follow the cursor on hover, but never by itself, and it rests on a finished picture at each stage;
+- the prelude is the exception: it may move with the scroll or a choice the reader makes, but never by itself, and each pane rests on a finished picture;
 - show the final state at once when `reduce` is true.
 
-Build figures as inline SVG inside `.figure`, with the existing canvas hidden. A factory is `figuresByKey.key = (section, reduce) => ({activate(){…}, paint(now){…}})`. The reader calls `activate` each time the scene opens and `paint` on every frame while it is visible, so drive motion from `paint` and no timer needs cleaning up. A scene without a factory is set as text only. Match the house palette: ink `#17160f`, red `#b32b16` for the one thing to look at, blue `#36495f` for a second, muted `#6d665a`, hairlines `#c7bead`, paper `#faf7f0`. Set word labels such as "Input" in the site's sans serif, `var(--sans)`, and mathematics in `KaTeX_Main` with `KaTeX_Math` italic for variables. Give each SVG a `role="img"` and an `aria-label` that says what it shows.
+Follow “Make figures look professional” in the create-folio skill. Build figures as inline SVG inside `.figure`, with the existing canvas hidden. A factory is `figuresByKey.key = (section, reduce) => ({activate(){…}, paint(now){…}})`. The reader calls `activate` each time the scene opens and `paint` on every frame while it is visible, so drive motion from `paint` and no timer needs cleaning up. A scene without a factory is set as text only. Match the house palette: ink `#17160f`, red `#b32b16` for the one thing to look at, blue `#36495f` for a second, muted `#6d665a`, hairlines `#c7bead`, paper `#faf7f0`. Set word labels such as "Input" in the site's sans serif, `var(--sans)`, and mathematics in `KaTeX_Main` with `KaTeX_Math` italic for variables. Give each SVG a `role="img"` and an `aria-label` that says what it shows.
 
 ## 4. Check
 
