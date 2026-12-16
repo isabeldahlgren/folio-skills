@@ -31,6 +31,12 @@ function linkPrintedCitations(){
 // on the right is tethered to its source passage by a vermilion thread.
 const $=q=>document.querySelector(q),$$=(q,r=document)=>[...r.querySelectorAll(q)]
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches
+
+// ───────────────────────────── Pace of the scrolling, in milliseconds (1000 = 1 second)
+const HOLD=reduce?160:1000  // how long each passage holds the paper before you can scroll on
+const DRAW=1000             // how long a new red line takes to reach its title
+const FADE=1000             // how long the previous line, pointing up or down, takes to fade away; the new one is drawn after that
+
 const math=(v,display=false)=>katex.renderToString(v,{throwOnError:false,displayMode:display})
 const prose=s=>s.replace(/\$\$([^$]+)\$\$/g,(_,v)=>'<span class="calc">'+math(v,true)+'</span>').replace(/\$([^$]+)\$([,.?!]?)/g,(_,v,end)=>'<span class="nw">'+math(v)+end+'</span>')
 const fmt=v=>String(+v.toFixed(3)).replace('-','−')
@@ -241,12 +247,12 @@ function flyTo(y,instant=false){
  if(instant||reduce){snap(cam);setCam()}
 }
 // Point the lens at the current passage.
-function aim(instant=false){
+function aim(instant=false,at,fresh=false){
  $('#return').hidden=true
  // The cover has no passage of its own; the paper opens at the top of page 1.
  if(!idx){$$('.mark.current').forEach(m=>m.classList.remove('current'));return flyTo(-36,instant)}
- const r=markPassage(instant);if(!r)return
- flyTo(plan.find(p=>p.i===idx).home,instant)
+ const r=markPassage(instant,fresh);if(!r)return
+ flyTo(at??plan.find(p=>p.i===idx).home,instant)
  band.a.tau=band.b.tau=tie.x.tau=tie.y.tau=cam.tau // Highlight, paper and thread travel as one.
  if(!band.glow)tie.landing=true // A distant passage is tied to its title once it has arrived.
 }
@@ -278,19 +284,55 @@ function placeBand(){
 }
 
 // ───────────────────────────── Scrolling
-// Scrolling moves through the paper, wherever the pointer is. Whichever passage
-// comes level with the title of its scene becomes the scene on the right.
+// Scrolling moves through the paper, wherever the pointer is. Every passage is a
+// stop: the paper is caught there, its scene arrives, and only then can it move on.
 let secondOn=false,free=false,switched=0,overTop=0
 // One uninterrupted run of wheel events, momentum included, has one owner: the
 // paper, a scene too long for the stage, or nobody once it has done its work.
 const gesture={owner:null,at:-1e9,size:0,since:0}
 function swallowGesture(){gesture.owner='nobody';gesture.at=gesture.since=performance.now()}
+// A stop holds for as long as its scene takes to arrive, and then until the reader
+// scrolls anew: what is left of a flick's momentum, which only ever fades, is absorbed.
+const stop={on:false,until:0,low:0,last:0,rises:[]}
+// A line still being drawn to the title keeps the stop closed until it gets there.
+const arriving=now=>now<stop.until||now<stop.until+DRAW&&tie.drawn>0&&tie.drawn<1
+function stopped(now,size,gap){
+ if(!stop.on)return false
+ if(size>stop.last)stop.rises=[...stop.rises.slice(-1),now]
+ stop.last=size;stop.low=Math.min(stop.low,size)
+ if(arriving(now))return true
+ const notch=size>=80&&gap>28,push=size>stop.low*1.5+6
+ const finger=stop.rises.length>1&&now-stop.rises[0]<250 // Fingers waver; momentum does not.
+ stop.on=!(gap>120||notch||push||finger||now>stop.until+DRAW+400)
+ return stop.on
+}
+function stopAt(p,at){
+ const v=cam.v
+ go(p.i,{at})
+ const now=performance.now(),until=Math.max(now+HOLD,tie.hold>now?tie.hold+DRAW:0) // Fade, then draw, then move on.
+ Object.assign(stop,{on:true,until,low:1e9,last:1e9,rises:[]})
+ if(reduce)return
+ // Brake harder the faster the paper comes in, and never run past the stop.
+ const d=cam.to-cam.x
+ if(v*d>0)cam.tau=Math.max(.09,Math.min(cam.tau,2*d/v))
+ const most=2*d/cam.tau
+ cam.v=v*d>0?Math.sign(d)*Math.min(Math.abs(v),Math.abs(most)):0
+}
+// The stop that a move to this position would reach, if any.
+function catchPaper(to,dy){
+ const k=plan.findIndex(p=>p.i===idx),here=plan[k],after=plan[k+1],before=plan[k-1]
+ if(dy>0&&after&&to>=after.home-Math.min(40,(after.home-here.home)/2))return [after,after.home]
+ // On the way back up, the scene before returns once its last line is level.
+ if(dy<0&&before&&to<=Math.min(here.home-24,before.end))return [before,Math.max(before.home,Math.min(before.end,here.home-90))]
+}
 function onWheel(e){
  if(e.ctrlKey)return
  const stage=$('#stage'),onStage=stage.contains(e.target),now=performance.now()
  const dy=e.deltaY*(e.deltaMode===1?33:e.deltaMode===2?lensH:1),size=Math.abs(dy)
  if(onStage&&Math.abs(e.deltaX)>size)return // Long equations scroll sideways.
- const gap=now-gesture.at,fresh=gap>160||gesture.owner==='nobody'&&now-gesture.since>1200
+ const gap=now-gesture.at,was=stop.on
+ if(stopped(now,size,gap)){gesture.at=now;gesture.size=size;e.preventDefault();return}
+ const fresh=was||gap>160||gesture.owner==='nobody'&&now-gesture.since>1200
  const pushed=size>gesture.size*1.6+10 // A second flick on top of the first one's momentum.
  gesture.at=now;gesture.size=size
  // A few pixels of overflow are not worth a gesture of their own; they move along with the paper.
@@ -314,16 +356,21 @@ function scrollCover(dy){
 function scrub(dy,tau=.05){
  if(!idx&&!document.body.classList.contains('xray')||!pageTop.length)return
  if(secondOn){aim();swallowGesture();hideSecond();return}
+ const xray=document.body.classList.contains('xray')
+ if(!xray&&arriving(performance.now()))return
  if(!free){free=true;cam.to=cam.x}
- const to=cam.to+dy;cam.to=clampCam(to);cam.tau=tau||.05
+ const to=cam.to+dy,caught=!xray&&catchPaper(to,dy)
+ if(caught){overTop=0;return stopAt(...caught)}
+ cam.to=clampCam(to);cam.tau=tau||.05
  if(!tau||reduce){snap(cam);setCam()}
  // Leaving for the cover takes a deliberate pull past the top of page 1.
  overTop=to<cam.to?overTop+cam.to-to:0
  if(idx&&overTop>240){overTop=0;swallowGesture();go(0);setCover(1)}
 }
-// Change scene while the paper is still moving, but not while it is flying past.
+// The original has no stops: there the scene only keeps track of the page, though not
+// while the paper is flying past.
 function followPaper(now){
- if(!free||!idx||Math.abs(cam.v)>1900||now-switched<170)return
+ if(!free||!idx||!document.body.classList.contains('xray')||Math.abs(cam.v)>1900||now-switched<170)return
  const j=sceneAt();if(j!==idx)go(j,{follow:false})
 }
 function sceneAt(){
@@ -368,6 +415,18 @@ function toggleOriginal(force,fade=true){
 // Once the passage has left the lens, the line stays and points up or down to it.
 const tie={x:spring(.15),y:spring(.15),landing:false,drawn:0,away:0,hold:0}
 const holdThread=ms=>{tie.hold=performance.now()+(reduce?0:ms);tie.drawn=0}
+// Between neighbours the line glides along. A line that points away to its passage, or whose
+// next passage is far off, stays behind and fades; only then is a new one drawn.
+function passThread(move){
+ const svg=$('#thread'),old=!reduce&&idx&&+svg.style.opacity>.05&&svg.cloneNode(true)
+ move()
+ if(!tie.landing)return
+ tie.drawn=0;svg.style.opacity=0
+ if(!old)return
+ old.querySelector('#threadrule').remove() // The edge of the passage leaves with the paper.
+ svg.after(old);tie.hold=performance.now()+FADE
+ old.animate({opacity:[old.style.opacity,0]},{duration:FADE,easing:'ease-in-out',fill:'forwards'}).onfinish=()=>old.remove()
+}
 function titleAt(){
  const h=scenes[idx].querySelector('h2'),s=scenes[idx]
  // Offsets ignore the transforms of a scene that is still arriving.
@@ -386,7 +445,9 @@ function drawThread(now,dt){
  const gone=bottom-top<10,up=band.b.x-cam.x<lensH/2
  tie.away=reduce||tie.drawn<.02?+gone:tie.away+(+gone-tie.away)*(1-Math.exp(-dt/.08))
  if(Math.abs(tie.away-gone)<.002)tie.away=+gone
- tie.drawn=reduce?+shown:tie.drawn+((shown?1:0)-tie.drawn)*(1-Math.exp(-dt/(shown?.13:.07)))
+ // A new line is drawn at the pace of a pen, easing in and out; an old one leaves quickly.
+ const pen=Math.min(1,Math.acos(1-2*tie.drawn)/Math.PI+dt*1000/DRAW)
+ tie.drawn=reduce?+shown:shown?(1-Math.cos(Math.PI*pen))/2:tie.drawn*Math.exp(-dt/.07)
  if(tie.drawn>.998)tie.drawn=1
  svg.style.opacity=Math.min(1,tie.drawn*2.5)
  if(tie.drawn<.004)return
@@ -576,7 +637,7 @@ function holdWidth(el,cover){
  clearTimeout(settleTimer);settleTimer=setTimeout(()=>{el.style.width=el.style.marginLeft=el.style.marginRight='';figures[idx].resize()},880)
 }
 let hashTimer
-function go(j,{push=true,follow=true,fromPaper=false}={}){
+function go(j,{push=true,follow=true,fromPaper=false,at}={}){
  j=Math.max(0,Math.min(chapters.length-1,j))
  const from=idx,forward=j>from
  closeOverlay();hidePeek();clearTip();hideSecond()
@@ -593,7 +654,7 @@ function go(j,{push=true,follow=true,fromPaper=false}={}){
  if(turning||fromPaper)holdThread(fromPaper?440:640)
  figures[j].resize()
  if(j&&!scenes[j].classList.contains('textonly'))figures[j].activate(forward)
- if(j){if(follow)aim(wasCover);else{markPassage(false,true);holdThread(140)}}
+ if(j){if(follow)passThread(()=>aim(wasCover,at,tie.away>.5));else{markPassage(false,true);holdThread(140)}}
  refreshSpine()
 }
 const next=()=>{if(idx===0&&coverGoal<1&&!document.body.classList.contains('xray')){setCover(coverGoal<.3?.45:1);return}go(idx+1)}
@@ -901,6 +962,8 @@ function boot(){
   if(e.metaKey||e.ctrlKey||e.altKey||e.target.matches('input,textarea'))return
   const k=e.key
   if(!$('#overlay').hidden&&!panelFade)return
+  // A key held down also waits for each scene to arrive.
+  if(e.repeat&&performance.now()<Math.max(switched+HOLD,tie.hold+DRAW)&&/^(Arrow|Page| $)/.test(k)){e.preventDefault();return}
   if(k==='Escape'){if(document.body.classList.contains('xray'))toggleOriginal(false);else{hidePeek();clearTip();hideSecond();aim()}return}
   if(['ArrowRight','ArrowDown','PageDown',' '].includes(k)){if(k===' '&&e.target.matches('button'))return;e.preventDefault();next()}
   else if(['ArrowLeft','ArrowUp','PageUp'].includes(k)){e.preventDefault();prev()}
