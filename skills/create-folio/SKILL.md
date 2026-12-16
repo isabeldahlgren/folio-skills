@@ -50,20 +50,23 @@ The Dependencies panel shows the results as a graph, with no list beside it. An 
 
 ## Make the prelude
 
-The prelude is the gist of the paper and the invitation to read it: an intuitive way into the abstract. On the left are the title, the authors and the abstract, which stay in view. On the right are three panes that the reader scrolls or swipes through, with one thought on each.
+Keep the title, authors and abstract in view on the left. Copy the abstract word for word into `cover.abstract`, checking the rendered page and undoing line-break hyphens. If the paper has none, write a short summary and say so in the report.
 
-**Abstract.** Copy the paper's abstract word for word into `cover.abstract`. Check it against the rendered page and undo line-break hyphens. If the paper has none, write a short summary and say so in the report.
+**Write a miniature argument.** On the right, take one concrete example through three panes in `cover.story`. Draft the titles first. Read together, they should tell the story even to someone who skips the abstract. A useful pattern is
 
-**Panes.** Put their titles and texts in `cover.story`. Write for a curious reader who is new to the subject, with the paper's own terms and formulas. Use two to four sentences a pane and do not repeat the abstract. Build all three on one concrete example. A good order is the question, the idea the paper turns on, and the answer with the main theorem and its number. If the example is a special case, do not claim that the main theorem covers it when another result does.
+1. **Ask a question the reader can take a guess at.** Show why the answer was elusive. A surprising contrast, a failed prediction or a verified historical detail can make the gap between what was known and what was missing vivid.
+2. **Name the move that unlocks it.** Give the general result in the paper’s own terms, with the essential hypotheses and a live result label. Explain the crucial technical term in the same breath. End by putting the example into the reader’s hands.
+3. **Answer the opening question in the title.** Show the decisive inference. If space permits, widen the view with a striking consequence or a glimpse of how the proof works. Distinguish the paper’s contribution from earlier results it uses.
 
-**What a pane shows.** Between the title and the text, a pane can hold a plot, an animation, a formula, a small table or nothing. Choose what makes the point best for this paper. A plot or animation is welcome where it fits naturally, but never required. Do not invent a quantity or a side plot to have something to draw, and do not add a second small visual in the corner.
+For example, “Is $e+\pi$ irrational?” → “Count the exponentials too.” → “And $e+\pi$ is irrational.” The middle pane explains the guarantee for $m$ inputs and their exponentials, then invites the reader to try $1$ and $i\pi$. Of the four numbers, $1$ and $-1$ are algebraic, so the independent pair must be $e$ and $i\pi$. This is the step to show. Keep each caption to a short paragraph. Cut background before cutting the reasoning. For empirical work, let the question lead to the comparison and then to the measured effect with its uncertainty.
 
-- Compute every plot from the paper's formulas, and check that its labels are true whenever they are shown.
-- Nothing moves by itself. Motion follows the scroll or a choice the reader makes, one thing at a time.
-- Each pane must look finished at rest, with reduced motion, on a phone and without a pointer.
-- Follow “Make figures look professional” below.
+**Design a visual for this paper.** Give the first pane a striking, legible image between the title and caption. Ask what the reader should recognise again in the last pane. Draw those objects generously, using detail drawn from the subject itself. Keep their identities clear through position, colour or shape. When a table comes to mind, ask whether the reader needs to look up values or follow a transformation. For the latter, let the objects move into the argument.
 
-Write the panes as `figuresByKey.cover` in `figures.js`. [One worked example](examples/panes.js) has the sliding, swiping and dots, with a formula and two small tables as contents. Reuse the mechanics and choose contents that belong to your paper.
+In the [worked example](examples/panes.js), the digits of $e$ and $\pi$ encircle the two terms of the sum. The same symbols slide into two exponential maps, then reunite in the conclusion. Reuse the continuity and navigation. Invent a visual language suited to the new paper. A carefully set equation or a still illustration can carry the whole idea.
+
+- Implement `figuresByKey.cover` in `figures.js`. For a continuous figure, keep one SVG across panes and change its state with the caption. Give each state an accessible description. See “Make figures look professional” below.
+- Drive changes only by reader input. Check forward and backward transitions, including direct jumps with the dots. Each resting state should explain itself with motion disabled.
+- Check the opening composition and all three captions at desktop and phone sizes. Keep the figure steady when titles wrap. Leave room for the longest caption, dots and cue. Verify plotted values and labels against the paper at every step.
 
 ## Offer a few questions
 

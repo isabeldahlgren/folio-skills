@@ -1,6 +1,6 @@
 ---
 name: improve-folio
-description: Substantially improve an existing Folio (the interactive paper reader with folio.html, edition.js and figures.js, as made by create-folio) without changing the site around it. Rewrites the scenes to be clearer and more intuitive, sets worked examples as displayed mathematics, corrects errors against the paper, turns the prelude into three panes with an intuitive gist of the paper, adds a few questions and toy examples that open in place, and keeps only a few quiet, purposeful figures or animations. Use whenever the user wants a folio, folio edition or its slides, scenes, text, figures or animations made better, clearer, more instructive, more intuitive, less cluttered or less distracting, even if they only say "improve the folio" or "fix the slides of this paper". Not for creating a folio from a paper; that is create-folio.
+description: Substantially improve an existing Folio (the interactive paper reader with folio.html, edition.js and figures.js, as made by create-folio) without changing the site around it. Rewrites the scenes to be clearer and more intuitive, sets worked examples as displayed mathematics, corrects errors against the paper, builds a three-pane prelude around one vivid example and a visual drawn from the paper, adds a few questions and toy examples that open in place, and keeps only a few quiet, purposeful figures or animations. Use whenever the user wants a folio, folio edition or its slides, scenes, text, figures or animations made better, clearer, more instructive, more intuitive, less cluttered or less distracting, even if they only say "improve the folio" or "fix the slides of this paper". Not for creating a folio from a paper; that is create-folio.
 ---
 
 # Improve Folio
@@ -14,6 +14,8 @@ Scene text, figures and the links between results: `edition.js` (cover abstract,
 Scene count, order, keys and group names show up in the progress bar, so keep them. If the folio has more than 20 scenes, offer to merge it down to 20 and do so only if the user agrees. Keep page anchors (`page`, `from`, `to`), result ids and the bibliography too, unless one is wrong.
 
 Older folios split the content differently, for example `folio-reading.js` and `folio-figures.js`. Read `folio.html` for the script list and work out which files hold content. If several folios exist, choose the one the user names; otherwise use the most recent and say which.
+
+For a prelude-only request, limit edits to the requested cover text and artwork. Preserve hand edits outside that scope. Skip reader upgrades and checks of unrelated scenes.
 
 ### Update an older reader first
 
@@ -61,12 +63,17 @@ The graph in Dependencies draws an arrow from each result to every result whose 
 
 ### Write the prelude and the questions
 
-Follow “Make the prelude” and “Offer a few questions” in the create-folio skill, and its `edition.md` for the fields. In short:
+Read “Make the prelude” in [create-folio](../create-folio/SKILL.md) and use its [edition format](../create-folio/edition.md). Keep the title, authors and verbatim abstract on the left. Review the existing right-hand panes before rewriting.
 
-- The prelude has the title, authors and the paper's abstract, word for word, on the left. On the right are three panes to scroll or swipe through, with one thought on each, built on one concrete example. A pane can show a plot, an animation, a formula, a small table or only text, whichever suits the paper. If the folio already has a good picture, keep it in the pane where it belongs. Remove contrived side plots, small corner visuals and any motion that runs by itself.
+- Read just the three titles. Can you follow a concrete question through the key idea to its answer? Keep strong lines. Where the story skips a step, use the captions to explain what made the question hard, state the general result with its conditions, and show why it settles this example. Keep room for a surprising consequence or a glimpse of the proof.
+- Compare the three pictures side by side. What can the reader recognise from the opening in the conclusion? Build on the best existing artwork. If a table hides a transformation, let the same objects move into place as the reader advances. The [Schanuel example](../create-folio/examples/panes.js) shows how to keep one SVG across panes. Choose imagery specific to this paper.
+- Keep each state complete at rest. Only reader input should trigger motion. Remove unrelated side plots and automatic animation.
+
+For questions inside the reading, follow “Offer a few questions” in create-folio.
+
 - At most one question in a scene, in about a third of the scenes, preferably toy examples with small numbers. If there are more, remove the weakest. Add no other controls for depth or detail: the prelude is the gist, the scenes are the reading, and the questions go further.
 
-## 3. Choose a few figures
+## 3. Choose a few figures for the scenes after the prelude
 
 Start with no figures. Add each one only when it helps explain the mathematics.
 
@@ -84,7 +91,6 @@ Motion needs a second justification: something specific changes or stays fixed, 
 - take roughly 3 to 5 seconds, or up to about 10 for a slow tour of a shape;
 - move one thing at a time, with no loops, pulses, counters or decorative movement;
 - avoid control panels. Direct dragging is fine when it feels natural, and it should stop the automatic motion;
-- the prelude is the exception: it may move with the scroll or a choice the reader makes, but never by itself, and each pane rests on a finished picture;
 - show the final state at once when `reduce` is true.
 
 Follow “Make figures look professional” in the create-folio skill. Build figures as inline SVG inside `.figure`, with the existing canvas hidden. A factory is `figuresByKey.key = (section, reduce) => ({activate(){…}, paint(now){…}})`. The reader calls `activate` each time the scene opens and `paint` on every frame while it is visible, so drive motion from `paint` and no timer needs cleaning up. A scene without a factory is set as text only. Match the house palette: ink `#17160f`, red `#b32b16` for the one thing to look at, blue `#36495f` for a second, muted `#6d665a`, hairlines `#c7bead`, paper `#faf7f0`. Set word labels such as "Input" in the site's sans serif, `var(--sans)`, and mathematics in `KaTeX_Main` with `KaTeX_Math` italic for variables. Give each SVG a `role="img"` and an `aria-label` that says what it shows.
@@ -102,6 +108,8 @@ node "$S/scripts/check.mjs" /abs/path/to/folio-dir "$SCRATCH/shots" --baseline "
 ```
 
 Run it from the directory where `playwright-core` is installed. It uses a cached Playwright Chromium or Google Chrome. Add `--size 390x844` for a phone, `--size 1280x720` for a small laptop, `--reduced` for reduced motion, `--scenes 2,5` for some scenes, and `--frames 500,2000,5000` to capture animations part way through. Screenshots are taken 1.2 seconds after a scene opens, so an animated figure may look unfinished; use `--frames` to see where it rests. A full run takes a minute or two, so allow a longer command timeout.
+
+For the prelude alone use `--scenes 1`. Compare all three panes with the baseline on desktop and phone. Check the longest caption, navigation dots and cue for clipping. Try going backwards and jumping straight to the last pane. Check that the artwork and its accessible description match the caption even with reduced motion.
 
 Open Dependencies by hand, select a few results and compare the arrows with the proofs. The script does not cover this panel.
 

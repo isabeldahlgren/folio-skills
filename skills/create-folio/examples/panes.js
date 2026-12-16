@@ -1,7 +1,7 @@
 // EXAMPLE, from a folio on Schanuel's conjecture. Reuse the mechanics and the style, not the contents.
 // Code like this goes below the line `const figuresByKey = Object.create(null)` in the generated figures.js.
-// cover: three panes that slide sideways, one thought each. Change `displays` to suit your paper: a formula,
-//        a table, an SVG plot, or an empty string (then also drop the height of .shown).
+// The cover uses one SVG across three captions. Replace the artwork, descriptions and
+// data-step styles together. Keep the navigation and the shared space for the headings.
 // roots: the one figure inside the scenes, drawn like a textbook figure.
 ;(()=>{
   const {cos,sin,min,max,PI}=Math,turn=2*PI
@@ -11,17 +11,53 @@
     const plate=section.querySelector('.plate'),story=section.querySelector('.story'),panes=[...story.children]
     plate.classList.add('panes')
     section.querySelector('.engraving').remove();section.querySelector('.output').remove()
-    const table=(mark)=>{
-      const cell=(t,free)=>`<td class="${mark?free?'free':'plain':''}">${math(t)}</td>`
-      return `<table><tr><th>Two numbers</th>${cell('1',0)}${cell('i\\pi',1)}</tr><tr><th>Their exponentials</th>${cell('e',1)}${cell('-1',0)}</tr></table>`
-    }
-    const displays=[math('e+\\pi\\ \\overset{?}{=}\\ \\frac pq',true),table(false),table(true)]
-    panes.forEach((pane,i)=>{
+    panes.forEach(pane=>{
       pane.querySelector('b').remove()
-      const title=document.createElement('h2'),shown=document.createElement('div'),em=pane.querySelector('em')
-      title.append(...em.childNodes);em.remove();shown.className='shown';shown.innerHTML=displays[i]
-      pane.prepend(title,shown)
+      const title=document.createElement('h2'),em=pane.querySelector('em')
+      title.append(...em.childNodes);em.remove()
+      pane.prepend(title)
     })
+
+    // A single engraving stays in place while the captions change.
+    // Each strand is a rotated ellipse. The decimals run clockwise from the top.
+    const seal=(id,digits,count)=>{
+      const strands=Array.from({length:count},(_,j)=>
+        `<ellipse rx="117" ry="62" transform="rotate(${180*j/count})"/>`).join('')
+      return `<g class="seal ${id}">
+        <g class="lace">
+          <g fill="none" stroke="currentColor" stroke-width=".75">${strands}
+            <circle r="120"/><circle r="59"/><circle r="141" opacity=".5"/>
+          </g>
+          <defs><path id="decimal-${id}" d="M0 -125a125 125 0 1 1 0 250a125 125 0 1 1 0 -250"/></defs>
+          <text font-size="14" fill="currentColor"><textPath href="#decimal-${id}" textLength="776">${digits}…</textPath></text>
+        </g>
+        <text class="letter" y="20" text-anchor="middle" fill="currentColor">${id==='e'?'e':'<tspan class="imaginary">i</tspan>π'}</text>
+      </g>`
+    }
+    const art=document.createElementNS('http://www.w3.org/2000/svg','svg')
+    art.setAttribute('viewBox','0 0 640 306')
+    art.setAttribute('role','img')
+    art.classList.add('engraved')
+    art.innerHTML=`
+      ${seal('e','2.71828182845904523536028747135266249775724709369995957496696762772407663035354759',32)}
+      ${seal('pi','3.14159265358979323846264338327950288419716939937510582097494459230781640628620899',40)}
+      <g text-anchor="middle" fill="var(--ink)">
+        <text class="plus" y="166" font-size="52">+</text>
+        <g class="maps" font-size="54">
+          <text x="28" y="171">1</text><text x="594" y="171">−1</text>
+          ${[96,506].map(x=>`<g transform="translate(${x} 153)">
+            <text y="-14" font-size="23">exp</text>
+            <path d="M-36 0H36m-10 -6q3 5 10 6q-7 1 -10 6" stroke="var(--ink)" stroke-width="1.6" fill="none"/>
+          </g>`).join('')}
+        </g>
+        <text class="result" x="560" y="169" font-size="60">∉ <tspan style="font-family:KaTeX_AMS">Q</tspan></text>
+      </g>`
+    story.append(art)
+    const descriptions=[
+      'The digits of e and π encircle the two terms of their sum.',
+      'Exponentiating 1 gives e. Exponentiating iπ gives −1.',
+      'The sum of e and π is irrational.'
+    ]
     const dots=document.createElement('div');dots.className='dots'
     const stops=[0,.45,1]
     stops.forEach((p,i)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',`Part ${i+1} of 3`);b.onclick=()=>setCover(p);dots.append(b)})
@@ -34,23 +70,49 @@
       .plate.panes .story>div{transform:translateX(0);transition:transform .55s cubic-bezier(.2,.8,.2,1),opacity .4s,visibility 0s .55s}
       .plate.panes .story>.on{transition:transform .55s cubic-bezier(.2,.8,.2,1),opacity .4s,visibility 0s}
       .plate.panes .story>.before{transform:translateX(-22%)}.plate.panes .story>.after{transform:translateX(22%)}
-      .scene .plate.panes h2{font-size:clamp(22px,min(2.4vw,4.4vh),42px);margin:0;max-width:none;text-align:left}
-      .plate.panes .shown{height:clamp(150px,29vh,290px);display:grid;align-items:center;font-size:clamp(26px,min(3vw,5.4vh),54px)}
-      .plate.panes .shown .katex-display{margin:0}
-      .plate.panes table{width:100%;border-collapse:collapse}
-      .plate.panes td,.plate.panes th{border-top:1px solid var(--hair);padding:.3em 0;text-align:center}
-      .plate.panes tr:last-child>*{border-bottom:1px solid var(--hair)}
-      .plate.panes th{font:clamp(12px,.95vw,15px)/1.3 var(--sans);color:var(--muted);text-align:left;width:36%}
-      .plate.panes td{font-size:clamp(22px,min(2.4vw,4.4vh),42px)}
-      .plate.panes .free{color:var(--rubric)}.plate.panes .plain{color:#a79f91}
+      .scene .plate.panes h2{font-size:clamp(22px,min(2.4vw,4.4vh),42px);margin:0;max-width:none;text-align:left;align-self:start}
+      .plate.panes .story{--height:clamp(185px,min(23vw,37vh),410px);--slide:.75s cubic-bezier(.22,.72,.22,1)}
+      .plate.panes .story>div{display:grid;grid-template-rows:var(--heading,auto) var(--height) auto;align-content:start}
+      .plate.panes .story p{grid-row:3}
+      .plate.panes .engraved{grid-area:1/1;align-self:start;width:100%;height:var(--height);margin-top:var(--heading);box-sizing:border-box;padding:1.6vh 0;pointer-events:none;font-family:KaTeX_Main,serif}
+      .engraved .letter{font:italic 96px KaTeX_Math,serif}
+      .engraved .e{color:#36495f;transform:translate(151px,153px) scale(.96)}
+      .engraved .pi{color:var(--rubric);transform:translate(489px,153px) scale(.96)}
+      .engraved .plus{transform:translateX(320px)}
+      .engraved .imaginary{display:none}
+      .engraved .maps,.engraved .result{opacity:0}
+      .engraved[data-step="1"] .e{transform:translate(220px,153px) scale(.57)}
+      .engraved[data-step="1"] .pi{transform:translate(384px,153px) scale(.57)}
+      .engraved[data-step="1"] .pi .letter{font-size:80px}
+      .engraved[data-step="1"] .imaginary{display:inline}
+      .engraved[data-step="1"] .plus{opacity:0}
+      .engraved[data-step="1"] .maps,.engraved[data-step="2"] .result{opacity:1}
+      .engraved[data-step="2"] .e{transform:translate(109px,153px) scale(.71)}
+      .engraved[data-step="2"] .pi{transform:translate(369px,153px) scale(.71)}
+      .engraved[data-step="2"] .plus{transform:translateX(239px)}
+      .engraved[data-step="1"] .lace{transform:scale(.91);opacity:.76}
+      @media (prefers-reduced-motion:no-preference){
+        .engraved .seal,.engraved .plus,.engraved .lace{transition:transform var(--slide),opacity .25s}
+        .engraved .maps,.engraved .result{transition:opacity .28s}
+        .engraved[data-step="1"] .maps,.engraved[data-step="2"] .result{transition-delay:.36s}
+      }
       .scene .plate.panes .story p{font-size:clamp(15px,min(1.2vw,2.1vh),21px);line-height:1.48}
       .plate.panes .dots{display:flex;gap:2px;margin:1.1em 0 .5em -8px}
       .plate.panes .dots button{padding:8px;line-height:0}
       .plate.panes .dots button:before{content:'';display:block;width:7px;height:7px;border-radius:50%;background:#cdbfa9;transition:background .3s}
       .plate.panes .dots .on:before{background:var(--rubric)}
-      @media (max-width:900px){.plate.panes{justify-content:flex-start}.plate.panes .shown{height:118px}.plate.panes td{font-size:22px}.scene .plate.panes h2{font-size:21px}.plate.panes .dots{margin:.4em 0 .2em -8px}}
+      @media (max-width:900px){.plate.panes{justify-content:flex-start}.plate.panes .story{--height:min(46vw,23svh)}.scene .plate.panes h2{font-size:21px}.plate.panes .dots{margin:.4em 0 .2em -8px}}
+      @media (max-width:900px) and (max-height:740px){
+        .plate.panes .story{--height:19svh}
+        .plate.panes .dots{margin-top:0}
+        .scene .plate.panes .story p{font-size:13px;line-height:1.35}
+      }
       @media (prefers-reduced-motion:reduce){.plate.panes .story>div,.plate.panes .story>.on{transition:none}}`
     section.append(style)
+    const headings=panes.map(p=>p.querySelector('h2'))
+    const sizeHeading=()=>story.style.setProperty('--heading',max(...headings.map(h=>h.offsetHeight))+'px')
+    const observer=new ResizeObserver(sizeHeading)
+    headings.forEach(h=>observer.observe(h))
     let at=-1
     const turn=by=>{const to=Math.max(0,Math.min(2,at+by));if(to!==at)setCover(stops[to])}
     // Sideways swipes, on a touch screen or a trackpad, turn one pane at a time.
@@ -71,6 +133,8 @@
     return {paint(now,p){
       const i=p<.2?0:p<.62?1:2;if(i===at)return
       at=i
+      art.dataset.step=i
+      art.setAttribute('aria-label',descriptions[i])
       panes.forEach((el,k)=>{el.classList.toggle('before',k<i);el.classList.toggle('after',k>i)})
       ;[...dots.children].forEach((b,k)=>{b.classList.toggle('on',k===i);b.setAttribute('aria-current',k===i)})
     }}
