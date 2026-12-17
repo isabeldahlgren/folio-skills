@@ -59,9 +59,9 @@ function reference(id,label){
  return '<button class="bib" data-bib="'+id+'" aria-label="Reference '+id+': '+b.a.replace(/"/g,'')+', '+b.t.replace(/"/g,'')+'">'+(label??id)+'</button>'
 }
 // Turn bracketed citations such as [5], [9, 14] or [25, Sec. 12.4] in prose into live references.
-// Only text outside $…$ is touched.
+// Only text outside $…$ and $$…$$ is touched.
 function citeRefs(s){
- return s.split(/(\$[^$]+\$)/).map((part,i)=>i%2?part:part.replace(/\[(\d+(?:,\s*\d+)*)(,\s*[^\]\d][^\]]*)?\]/g,(_,ids,loc)=>
+ return s.split(/(\$\$[^$]+\$\$|\$[^$]+\$)/).map((part,i)=>i%2?part:part.replace(/\[(\d+(?:,\s*\d+)*)(,\s*[^\]\d][^\]]*)?\]/g,(_,ids,loc)=>
   '<span class="refs">['+ids.split(/,\s*/).map(n=>bibliography[+n]?reference(+n):n).join(', ')+(loc||'')+']</span>')).join('')
 }
 function bibCard(id){
@@ -164,7 +164,7 @@ function planScenes(){
  const beside=innerWidth>900&&!document.body.classList.contains('xray'),lines=beside?titleLines():[]
  plan=chapters.map((c,i)=>{
   if(!i)return null
-  const r=rectOn(+c[1],...span(c[2])),line=beside?lines[i]:lensH*.44,lead=beside?Math.min(r.h/2,9*pageScale):r.h/2
+  const r=rectOn(+c[1],...span(c[2]),lastPage(i)),line=beside?lines[i]:lensH*.44,lead=beside?Math.min(r.h/2,9*pageScale):Math.min(r.h/2,lensH*.4)
   return {i,y:r.y,home:r.y+lead-line,end:r.y+r.h-lead-line}
  }).filter(Boolean).sort((a,b)=>a.y-b.y)
  // A title much lower than the one before must not let its scene overtake.
@@ -180,7 +180,9 @@ function titleLines(){
  stage.scrollTop=top
  return lines
 }
-function rectOn(page,a,b){return {page,a,b,y:pageTop[page]+a*pageScale,h:(b-a)*pageScale}}
+// A passage may run on to a later page, given by `toPage` in the edition; `to` is then measured there.
+const lastPage=i=>reading[i].toPage??+chapters[i][1]
+function rectOn(page,a,b,last=page){const y=pageTop[page]+a*pageScale;return {page,a,b,y,h:pageTop[last]+b*pageScale-y}}
 function placeHighlights(){
  for(const m of $$('.mark,.hl2')){
   const [X0,X1]=m.bounds||margins
@@ -197,8 +199,8 @@ function buildPaper(){
   const no=document.createElement('span');no.className='pno mono';no.textContent=n
   el.append(img,no)
   chapters.forEach((c,i)=>{
-   if(+c[1]!==n||!i)return
-   const [a,b]=span(c[2]),m=document.createElement('button')
+   if(!i||+c[1]>n||lastPage(i)<n)return
+   const [from,to]=span(c[2]),a=+c[1]===n?from:72,b=lastPage(i)===n?to:heights[n]-82,m=document.createElement('button')
    m.bounds=reading[i].bounds;m.className='mark';m.dataset.a=a;m.dataset.b=b;m.dataset.to=i;m.dataset.tipTitle=reading[i].label;m.dataset.tip=c[4]
    m.setAttribute('aria-label','Scene: '+c[4])
    el.append(m)
@@ -259,7 +261,7 @@ function aim(instant=false,at,fresh=false){
 // Highlight the current passage without moving the paper.
 function markPassage(instant=false,fresh=false){
  const c=chapters[idx];if(!idx||!c||!pageTop.length)return null
- const r=rectOn(+c[1],...span(c[2])),pad=2.5*pageScale
+ const r=rectOn(+c[1],...span(c[2]),lastPage(idx)),pad=2.5*pageScale
  // Use the whole pane for a full-width passage and just the marked column otherwise.
  const wash=$('.wash'),bounds=reading[idx].bounds
  if(bounds||document.body.classList.contains('xray')){
@@ -522,7 +524,7 @@ function withAside(s,i,html=t=>prose(citeRefs(t))){
  const a=reading[i].aside,cut=a?s.indexOf(a.after):-1
  if(cut<0)return html(s)
  const end=cut+a.after.length
- return html(s.slice(0,end))+' <button type="button" class="ask" aria-expanded="false" aria-controls="aside-'+i+'">'+a.ask+'</button><span class="aside" id="aside-'+i+'" hidden><span>'+(a.toy?'<small>Toy example</small>':'')+html(a.body)+'</span></span>'+html(s.slice(end))
+ return html(s.slice(0,end))+' <button type="button" class="ask" aria-expanded="false" aria-controls="aside-'+i+'">'+a.ask+'</button><span class="aside" id="aside-'+i+'" hidden><span>'+html(a.body)+'</span></span>'+html(s.slice(end))
 }
 function toggleAside(ask){
  const box=document.getElementById(ask.getAttribute('aria-controls')),open=ask.getAttribute('aria-expanded')!=='true',from=box.offsetHeight

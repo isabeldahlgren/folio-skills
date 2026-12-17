@@ -29,14 +29,22 @@ If the user asks for a back arrow, append `--back-arrow` to the build command. T
 ## Write the reading
 
 - Write the prelude as described below. A reader who stops there should know what the paper proves.
-- Reconstruct the argument in an order a reader can discover it. Group scenes into short named parts. Give each scene one job, a source location, a descriptive headline and a one-sentence takeaway. Explain what prompted the step, show the decisive evidence or calculation, then say what follows and why. Cover methods, assumptions, main results, limits and consequential appendices at the depth the paper warrants.
-- Use at most 20 scenes. Merge small steps and allow a little more text in a scene when that makes it easier to follow.
-- State a result before you explain its proof, also when the highlighted passage is only the proof.
-- Make the folio self-contained. A reader should understand it without opening the paper, so explain each notion when it first appears and restate technical results in the notation of the folio. Single scenes may build on earlier ones.
-- Write proofs as ordinary paragraphs. Keep numbered steps for one or two scenes at most, where the stages are really separate.
-- Follow the project’s writing guide when available. Define notation before use, recall distant definitions, use := for definitions and `\mathrm` for named functions. Preserve the source's meaning, numbering, hypotheses, units and uncertainty. Distinguish an illustrative example from reported evidence. Never promote an association to a causal claim.
+- Make the scenes feel like an excellent talk. Assume a master's student who reads only the slides and will not open the paper. Say what a good speaker would say at the blackboard, put the main ideas first and leave routine details to the paper. The deck should be a distilled miniature of the paper, beautiful to read. [Four scenes of a finished folio](examples/reading.json), with its titles and groups, show the level, the flow and the markup.
+- Do not follow the paper closely. Choose the order in which a listener would discover the argument. The reader visits scenes in the order of their passages, so when you move an idea, choose passages that still run forwards through the paper.
+- A highlight only shows roughly which part of the paper a scene covers, so that the reader can look up details there. It may be a large block or a whole section, also over several pages (`toPage`).
+- Use at most 20 scenes, usually 15 to 18. Fewer, fuller scenes are better than many thin ones. Let a scene be as long as its idea needs, as long as it does not scroll at 1440×900 with its question closed. Group the scenes into short named parts.
+- Open the first scene after the prelude gently, with a little history or motivation. Why should anyone care? Then state the main theorem and what it gives.
+- Connect the scenes. Each should follow from the one before, often by answering a question raised there. Say where the argument stands when it turns.
+- State a result before you prove it, also when the highlighted passage is only the proof.
+- Before a long proof, give the proof strategy, usually in a scene and group of that name: what we look for, why finding it is enough, and the main steps in plain words. Later scenes should refer back to it, and the last one should sum up the whole argument.
+- The deck as a whole must be self-contained. Explain each notion when it first appears and restate results in the notation of the folio. Single scenes may build on earlier ones.
+- State the main theorems and key corollaries in boxes, with every hypothesis. Not every scene needs a box. Break up long stretches of general talk with a precise statement, a displayed formula or a worked case.
+- Write proofs as ordinary paragraphs, starting with *Proof.* in italics as in LaTeX when you give a full one. Otherwise explain the idea and say what is left out or quoted. Keep numbered steps for one or two scenes at most.
+- Keep the reader's effort low. Justify each claim at once or say where it will be justified. Use little notation, define it before use and recall distant definitions. Use := for definitions and `\mathrm` for named functions. Avoid jargon and vague words. Follow the project’s writing guide when there is one.
+- Take care over the typography. Put important formulas on their own line, keep paragraphs short and avoid a last line of one word.
+- Preserve the source's meaning, numbering, hypotheses, units and uncertainty. Distinguish an illustrative example from reported evidence, and do not attribute your own examples to the authors. Never promote an association to a causal claim.
 - Populate `results` with precise statements and plain explanations in source order. For empirical or qualitative papers use actual findings with their scope and evidence. Keep unnumbered findings descriptive. Populate Definitions with the paper's meanings and useful aliases. Map symbols locally when their meaning changes.
-- Include the complete bibliography. Explain how each work enters this paper and link citations where used. Use the actual printed passage for each scene and result. For multi-page arguments anchor the decisive lines.
+- Include the complete bibliography. Explain how each work enters this paper and link citations where used. Use the actual printed passage for each result.
 
 ## Record how the results depend on each other
 
@@ -70,17 +78,17 @@ In the [worked example](examples/panes.js), the digits of $e$ and $\pi$ encircle
 
 ## Offer a few questions
 
-An `aside` is a short question in the text that opens its answer in place. Use it for the step a careful reader would stop at, and above all for a toy example worked out with small numbers.
+An `aside` is a short underlined question inside the text that opens its answer in place. Use it mainly for toy examples worked out with small numbers, and sometimes for the step a careful reader would stop at. Keep it discreet, without a label such as “Example” or “Remark”, and do not collect questions in a list at the foot of a scene.
 
-- At most one in a scene, and in no more than about a third of the scenes. Most scenes should have none.
+- At most one in a scene, and in no more than about half of the scenes.
 - Ask what a curious reader would ask: “What goes wrong at degree four?”, “Can two small networks agree?”, “What does a wrong guess look like?”. Avoid “More details” or “Proof”.
-- Keep the answer to two to four sentences and at most one display. It must stand alone, since nobody has to open the others. Mark invented examples with `toy`.
+- Keep the answer to two to four sentences and at most one display. It must stand alone, since nobody has to open the others.
 - The scene must read completely without it. Never hide a hypothesis or a needed step there.
 - Compute every number in a toy example with a script.
 
 ## Choose figures sparingly
 
-Inside the scenes, default to text. Use motion only when the reader learns something specific by watching a quantity change, a construction unfold or an invariant persist. Identify the varying quantity and the inference first. If prose, a formula, a table or a still communicates it equally well, use that. Keep the argument understandable without motion. Avoid decorative loops and unrelated examples. A figure that repeats what the text already says is redundant, so leave it out. One good figure in a folio is enough, and none is better than an awkward one.
+Inside the scenes, default to text. Use motion only when the reader learns something specific by watching a quantity change, a construction unfold or an invariant persist. Identify the varying quantity and the inference first. If prose, a formula, a table or a still communicates it equally well, use that. Keep the argument understandable without motion. Avoid decorative loops and unrelated examples. A figure that repeats what the text already says is redundant, so leave it out. One to three good figures in a folio are enough, and none is better than an awkward one.
 
 ### Make figures look professional
 
@@ -101,7 +109,7 @@ Keep the bundled scrolling, scene transitions and red line. The reader changes s
 - Between neighbouring passages the line glides along with the highlight. When the old line points up or down to a passage that has left the pane, or the next passage is far off, the old line first fades away slowly and only then is the new one drawn. The two never overlap.
 - The pace is set by `HOLD`, `DRAW` and `FADE` at the top of `folio.js`, in milliseconds. Keep them at 1000 unless the user asks for another pace.
 
-Check this by scrolling through the whole paper in both directions, over each pane, with slow scrolls and hard flicks, and by reversing direction between stops. Every scene should appear, in the order of its passages in the paper. A bend of a few lines is normal where passages are very short or close together. Where it is larger, or a scene flashes by, look for passages that overlap or anchor too much text, and mark the decisive lines instead. Check also that the line points toward an offscreen passage and that a long scene can scroll to its end. With reduced motion enabled, jumps should be immediate.
+Check this by scrolling through the whole paper in both directions, over each pane, with slow scrolls and hard flicks, and by reversing direction between stops. Every scene should appear, in the order of its passages in the paper. A bend of a few lines is normal where passages are very short or close together. Where it is larger, or a scene flashes by, look for passages that overlap or start too close together. Check also that the line points toward an offscreen passage and that a long scene can scroll to its end. With reduced motion enabled, jumps should be immediate.
 
 Open **Original**. Only the paper and a small Close button in the top right corner should be visible, with no top or bottom bar. Check that Close and Escape both return to the reading with a brief fade. Open it again and click the orange highlight. The paper should shrink back into its pane over 420 ms, keeping the passage in view beside its scene. Scroll to another passage and repeat. Check that dragging scrolls the paper and that reduced motion makes the return instant.
 

@@ -99,7 +99,7 @@ for(const n of list){
 // ── Questions and the original view
 const planned=await page.evaluate(()=>typeof edition==='undefined'?0:edition.scenes.filter(s=>s.aside).length)
 if(!opt.scenes&&asked<planned)problem(`${planned-asked} questions never appear; check their \`after\``)
-if(!opt.scenes&&asked>Math.max(3,Math.ceil((total-1)*.4)))problem(`${asked} questions in ${total-1} scenes is too many; keep the best third`)
+if(!opt.scenes&&asked>Math.max(3,Math.ceil((total-1)*.6)))problem(`${asked} questions in ${total-1} scenes is too many; keep the best half`)
 await open(Math.min(2,total));await page.waitForTimeout(700)
 if(await page.evaluate(()=>!!document.querySelector('#leave')))for(const way of ['Close','Escape']){
  await page.click('#b-original');await page.waitForTimeout(800)

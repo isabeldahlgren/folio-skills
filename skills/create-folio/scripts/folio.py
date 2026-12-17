@@ -32,15 +32,17 @@ def validate(d):
             require(isinstance(row.get(name), str) and row[name].strip(), f"Missing {name} in {row}")
     def box(row):
         p = row["page"]
-        require(type(p) is int and 0 < p < len(d["heights"]) and
-                0 <= row["from"] < row["to"] <= d["heights"][p]+0.1, f"Invalid passage {row}")
+        last = row.get("toPage", p)
+        require(type(p) is int and type(last) is int and 0 < p <= last < len(d["heights"]) and
+                0 <= row["from"] <= d["heights"][p]+0.1 and 0 <= row["to"] <= d["heights"][last]+0.1 and
+                (p < last or row["from"] < row["to"]), f"Invalid passage {row}")
         left, right = row.get("bounds", d["margins"])
         require(0 <= left < right <= 612, "Invalid horizontal bounds")
     c = d["cover"]
     fields(c, "title authors source question context answer")
     box(c)
     def citations(text):
-        for line in re.split(r"\$[^$]*\$", text)[::2]:
+        for line in re.split(r"\$\$[^$]+\$\$|\$[^$]+\$", text):
             for group in re.findall(r"\[(\d+(?:,\s*\d+)*)(?:,\s*[^\d\]][^\]]*)?\]", line):
                 require(all(1<=int(i)<=len(d["references"]) for i in group.split(",")), "Unknown citation "+group)
     if "story" in c:
