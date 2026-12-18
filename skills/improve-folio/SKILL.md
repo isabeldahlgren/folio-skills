@@ -113,7 +113,7 @@ For the prelude alone use `--scenes 1`. Compare all three panes with the baselin
 
 Open Dependencies by hand, select a few results and compare the arrows with the proofs. The script does not cover this panel.
 
-Then look at every contact sheet. The script cannot see a label sitting on a line, an arrow running into the text, or a figure that says nothing. Reread the text once as a newcomer, and ask of each figure whether the scene would be worse without it. Remove it if not.
+Then follow “Look at every slide” in the [create-folio skill](../create-folio/SKILL.md), also for slides you did not change, unless the request is limited to a few scenes. Outside the scope of the request, report faults instead of fixing them. The script cannot see a stranded bracket, a wrong capital, a label sitting on a line, or a figure that says nothing. If a fault comes from the reader’s stylesheet, see “Update an older reader first” and otherwise report it. Reread the text once as a newcomer, and ask of each figure whether the scene would be worse without it. Remove it if not.
 
 ## 5. Report
 
